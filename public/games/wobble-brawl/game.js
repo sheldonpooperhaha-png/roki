@@ -80,6 +80,8 @@
 		// Owner-only skins: shown only to accounts with the Owner tag
 		{ id: "owner_gold", name: "Owner Gold", price: 0, ownerOnly: true, color: "#ffd700", dark: "#b8860b", look: "crown" },
 		{ id: "owner_boss", name: "Owner Boss", price: 0, ownerOnly: true, color: "#ff2d55", dark: "#8c0a24", look: "crown", scale: 1.55, perk: { hp: 380, power: 1.5, speed: 0.2 } },
+		{ id: "owner_gojo", name: "Gojo", price: 0, ownerOnly: true, color: "#8fd3ff", dark: "#3a7fbf", look: "spiky", hat: "#f2f2f8" },
+		{ id: "owner_sukuna", name: "Sukuna", price: 0, ownerOnly: true, color: "#d7262e", dark: "#7a0f0f", look: "tattoos", hat: "#1b1d2e" },
 	];
 	// Skin perks apply in solo levels only, so duels stay even
 	const perkText = (perk) => {
@@ -1812,6 +1814,37 @@
 				ctx.arc(h.x + side * r * 1.08, h.y + r * 0.15, r * 0.36, 0, TAU);
 				ctx.fill();
 				ctx.stroke();
+			}
+		} else if (look === "spiky") {
+			// Gojo: white spiky hair over a dark blindfold band
+			ctx.fillStyle = f.hat;
+			for (const dx of [-0.7, -0.25, 0.25, 0.7]) {
+				ctx.beginPath();
+				ctx.moveTo(h.x + (dx - 0.22) * r, h.y - r * 0.7);
+				ctx.lineTo(h.x + dx * r * 1.1 + fc * r * 0.12, h.y - r * 1.5);
+				ctx.lineTo(h.x + (dx + 0.22) * r, h.y - r * 0.7);
+				ctx.closePath();
+				ctx.fill();
+				ctx.stroke();
+			}
+			ctx.fillStyle = "#1b1d2e";
+			ctx.fillRect(h.x - r, h.y - r * 0.38, r * 2, r * 0.2);
+		} else if (look === "tattoos") {
+			// Sukuna: dark spiky hair and cheek marks
+			ctx.fillStyle = f.hat;
+			for (const dx of [-0.6, 0, 0.6]) {
+				ctx.beginPath();
+				ctx.moveTo(h.x + (dx - 0.25) * r, h.y - r * 0.7);
+				ctx.lineTo(h.x + dx * r + fc * r * 0.1, h.y - r * 1.55);
+				ctx.lineTo(h.x + (dx + 0.25) * r, h.y - r * 0.7);
+				ctx.closePath();
+				ctx.fill();
+				ctx.stroke();
+			}
+			ctx.strokeStyle = "#1b1d2e";
+			ctx.lineWidth = 2.5 * s;
+			for (const side of [-1, 1]) {
+				stroke({ x: h.x + side * r * 0.5, y: h.y + r * 0.1 }, { x: h.x + side * r * 0.8, y: h.y + r * 0.35 }, 2.2 * s, "#1b1d2e");
 			}
 		} else if (look === "rocks") {
 			ctx.fillStyle = f.hat;
