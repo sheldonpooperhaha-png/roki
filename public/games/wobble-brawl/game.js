@@ -1419,9 +1419,10 @@
 
 	function drawBackground() {
 		const g = ctx.createLinearGradient(0, 0, 0, H);
-		g.addColorStop(0, "#090d2a");
-		g.addColorStop(0.6, "#1a2156");
-		g.addColorStop(1, "#2b2468");
+		g.addColorStop(0, "#070b26");
+		g.addColorStop(0.5, "#161f52");
+		g.addColorStop(0.85, "#2a2a6a");
+		g.addColorStop(1, "#3a2c78");
 		ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 		ctx.fillStyle = g;
 		ctx.fillRect(0, 0, W, H);
@@ -1433,21 +1434,40 @@
 			dot(s, s.r, "#dfe3ff");
 		}
 		ctx.globalAlpha = 1;
+		const halo = ctx.createRadialGradient(1120, 150, 30, 1120, 150, 240);
+		halo.addColorStop(0, "rgba(255, 214, 150, 0.22)");
+		halo.addColorStop(1, "rgba(255, 236, 190, 0)");
+		ctx.fillStyle = halo;
+		ctx.fillRect(820, -140, 600, 560);
 		dot({ x: 1120, y: 150 }, 46, "rgba(255, 236, 190, 0.9)");
 		for (const pass of [true, false]) {
 			for (const b of buildings) {
 				if (b.far !== pass) continue;
 				const top = FLOOR_Y - b.h - (pass ? 70 : 0);
-				ctx.fillStyle = pass ? "#18205a" : "#111745";
+				const bg = ctx.createLinearGradient(0, top, 0, FLOOR_Y);
+				bg.addColorStop(0, pass ? "#23307a" : "#1a2260");
+				bg.addColorStop(1, pass ? "#141b4d" : "#0c1236");
+				ctx.fillStyle = bg;
 				ctx.fillRect(b.x, top, b.w, FLOOR_Y - top);
+				ctx.fillStyle = pass ? "rgba(140, 160, 255, 0.22)" : "rgba(140, 160, 255, 0.34)";
+				ctx.fillRect(b.x, top, b.w, 3);
 				if (!pass) {
 					ctx.fillStyle = "rgba(255, 210, 120, 0.55)";
 					for (const [wx, wy] of b.windows) ctx.fillRect(wx, wy, 8, 11);
 				}
 			}
 		}
+		// A soft purple glow where the city meets the roof
+		const haze = ctx.createLinearGradient(0, FLOOR_Y - 150, 0, FLOOR_Y);
+		haze.addColorStop(0, "rgba(150, 110, 255, 0)");
+		haze.addColorStop(1, "rgba(150, 110, 255, 0.22)");
+		ctx.fillStyle = haze;
+		ctx.fillRect(-900, FLOOR_Y - 150, WORLD_W + 1800, 150);
 		// The roof
-		ctx.fillStyle = "#262d63";
+		const roofG = ctx.createLinearGradient(0, FLOOR_Y, 0, FLOOR_Y + 300);
+		roofG.addColorStop(0, "#31397a");
+		roofG.addColorStop(1, "#1b2150");
+		ctx.fillStyle = roofG;
 		ctx.fillRect(-900, FLOOR_Y, WORLD_W + 1800, 600);
 		ctx.fillStyle = "#3d478f";
 		ctx.fillRect(-900, FLOOR_Y, WORLD_W + 1800, 8);
@@ -1507,6 +1527,19 @@
 		if (type === "sword") dot(Q(3), 4.5, "#ffd23f");
 	}
 
+	// A soft highlight along a limb, on the side the light comes from (above and to the left)
+	function gloss(a, z, w, alpha) {
+		const dx = z.x - a.x, dy = z.y - a.y;
+		const L = Math.hypot(dx, dy) || 1;
+		let nx = -dy / L, ny = dx / L;
+		if (ny > 0 || (ny === 0 && nx > 0)) { nx = -nx; ny = -ny; }
+		const o = w * 0.2;
+		const ux = (dx / L) * w * 0.25, uy = (dy / L) * w * 0.25;
+		const p1 = { x: a.x + nx * o + ux, y: a.y + ny * o + uy };
+		const p2 = { x: z.x + nx * o - ux, y: z.y + ny * o - uy };
+		stroke(p1, p2, w * 0.24, `rgba(255, 255, 255, ${alpha})`);
+	}
+
 	function drawLimb(b, w, len, color, end, s, fc) {
 		const a = along(b, -len / 2 + w / 2);
 		const z = along(b, len / 2 - w / 2);
@@ -1514,6 +1547,7 @@
 		if (end === "fist") dot(along(b, len / 2 - 1), 8.5 * s + 2.5, OUT);
 		if (end === "foot") stroke(z, { x: z.x + fc * 10 * s, y: z.y + 2 }, 9 * s + 5, OUT);
 		stroke(a, z, w, color);
+		gloss(a, z, w, 0.45);
 		if (end === "fist") dot(along(b, len / 2 - 1), 8.5 * s, color);
 		if (end === "foot") stroke(z, { x: z.x + fc * 10 * s, y: z.y + 2 }, 9 * s, color);
 	}
@@ -1545,6 +1579,7 @@
 		const bot = along(T, 29 * s - 13 * s);
 		stroke(top, bot, 26 * s + 5, OUT);
 		stroke(top, bot, 26 * s, col);
+		gloss(top, bot, 26 * s, 0.4);
 		stroke(along(T, 14 * s), bot, 26 * s, dk);
 
 		drawLimb(f.legs[0].u, 15 * s, 36 * s, col, null, s, fc);
@@ -1643,7 +1678,15 @@
 		const h = f.head.position;
 		const r = 17 * s;
 		dot(h, r + 2.5, OUT);
-		dot(h, r, col);
+		const shade = ctx.createRadialGradient(h.x - r * 0.35, h.y - r * 0.4, r * 0.1, h.x, h.y, r * 1.05);
+		shade.addColorStop(0, lighten(col, 0.45));
+		shade.addColorStop(0.6, col);
+		shade.addColorStop(1, dk);
+		ctx.fillStyle = shade;
+		ctx.beginPath();
+		ctx.arc(h.x, h.y, r, 0, TAU);
+		ctx.fill();
+		dot({ x: h.x - r * 0.4, y: h.y - r * 0.45 }, r * 0.24, "rgba(255, 255, 255, 0.65)");
 		drawHat(f, h, r, dk);
 
 		// Face looks toward where the fighter is aiming
