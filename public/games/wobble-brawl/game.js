@@ -61,6 +61,11 @@
 		sword: { name: "Toy Sword", price: 100, mult: 1.5, cool: 16, len: 92, grip: 10, shape: [{ d0: 0, d1: 92, w: 11, dens: 0.0016 }] },
 		pan: { name: "Frying Pan", price: 140, mult: 1.7, cool: 22, len: 78, grip: 10, shape: [{ d0: 0, d1: 42, w: 9, dens: 0.0015 }, { d: 58, r: 20, dens: 0.0022 }] },
 		hammer: { name: "Hammer", price: 200, mult: 2, cool: 28, len: 77, grip: 10, shape: [{ d0: 0, d1: 60, w: 10, dens: 0.0015 }, { d0: 55, d1: 77, w: 36, dens: 0.0026 }] },
+		whip: { name: "Noodle Whip", price: 120, mult: 1.25, cool: 14, len: 128, grip: 10, note: "Longest reach", shape: [{ d0: 0, d1: 128, w: 8, dens: 0.0012 }] },
+		lolly: { name: "Lollipop", price: 240, mult: 1.6, cool: 26, len: 70, grip: 10, knock: 1.9, note: "Big knockback", shape: [{ d0: 0, d1: 46, w: 8, dens: 0.0012 }, { d: 62, r: 20, dens: 0.0022 }] },
+		umbrella: { name: "Umbrella", price: 350, mult: 1.4, cool: 18, len: 100, grip: 12, stun: 40, note: "Stuns on hit", shape: [{ d0: 0, d1: 100, w: 10, dens: 0.0014 }] },
+		shovel: { name: "Shovel", price: 470, mult: 2.1, cool: 34, len: 96, grip: 12, note: "Heavy hits, slow swing", shape: [{ d0: 0, d1: 52, w: 9, dens: 0.0014 }, { d0: 48, d1: 96, w: 28, dens: 0.0024 }] },
+		fish: { name: "Flop Fish", price: 600, mult: 1.25, cool: 9, len: 84, grip: 12, note: "Super fast swings", shape: [{ d0: 0, d1: 84, w: 16, dens: 0.0014 }] },
 	};
 	const WEAPON_IDS = Object.keys(WEAPONS);
 	const SKINS = [
@@ -72,6 +77,9 @@
 		{ id: "gold", name: "Gold", price: 250, color: "#ffc93c", dark: "#c9930a", look: "tophat", hat: "#1b1d2e", perk: { coins: 0.3 } },
 		{ id: "neon", name: "Neon", price: 400, color: "#00f0ff", dark: "#00a3b3", look: "cap", hat: "#ff00aa", perk: { power: 0.2 } },
 		{ id: "royal", name: "Royal", price: 700, color: "#b388ff", dark: "#7a4fd1", look: "crown", perk: { hp: 25, speed: 0.1, coins: 0.2 } },
+		// Owner-only skins: shown only to accounts with the Owner tag
+		{ id: "owner_gold", name: "Owner Gold", price: 0, ownerOnly: true, color: "#ffd700", dark: "#b8860b", look: "crown" },
+		{ id: "owner_boss", name: "Owner Boss", price: 0, ownerOnly: true, color: "#ff2d55", dark: "#8c0a24", look: "crown", scale: 1.55, perk: { hp: 380, power: 1.5, speed: 0.2 } },
 	];
 	// Skin perks apply in solo levels only, so duels stay even
 	const perkText = (perk) => {
@@ -94,6 +102,16 @@
 		tank: { name: "Tank", scale: 1.4, hp: 210, power: 1.05, speed: 2.1, punchCool: 30, aggro: 0.2, miss: 26, think: 18, kick: 0.2, heavy: 1.7, color: "#6ab0ff", dark: "#2c6fc4", look: "plain" },
 		ninja: { name: "Ninja", scale: 0.95, hp: 95, power: 1, speed: 4.6, punchCool: 14, aggro: 0.55, miss: 18, think: 7, kick: 0.45, color: "#7d86b8", dark: "#4a5180", look: "cap", hat: "#ff4d6d" },
 		boss: { name: "The Boss", scale: 1.55, hp: 290, power: 1.45, speed: 2.9, punchCool: 24, aggro: 0.42, miss: 20, think: 11, kick: 0.3, heavy: 1.45, color: "#ff4d6d", dark: "#b81d3c", look: "crown" },
+		gremlin: { name: "Gremlin", scale: 0.9, hp: 80, power: 0.85, speed: 4.2, punchCool: 14, aggro: 0.5, miss: 30, think: 8, kick: 0.3, color: "#9bff6b", dark: "#4fb02a", look: "ears", hat: "#4fb02a" },
+		robo: { name: "Robo", scale: 1.05, hp: 130, power: 1, speed: 3, punchCool: 22, aggro: 0.3, miss: 22, think: 12, kick: 0.2, heavy: 1.2, color: "#cfd8ff", dark: "#7d8ab8", look: "bolt", hat: "#ff4d6d" },
+		ghost: { name: "Ghost", scale: 0.95, hp: 75, power: 0.8, speed: 4, punchCool: 16, aggro: 0.45, miss: 36, think: 9, kick: 0.25, color: "#ece9ff", dark: "#9d98c9", look: "hood", hat: "#5c5f8f" },
+		knight: { name: "Knight", scale: 1.15, hp: 160, power: 1.15, speed: 2.4, punchCool: 26, aggro: 0.28, miss: 22, think: 13, kick: 0.3, heavy: 1.35, color: "#b0b8c8", dark: "#6a7285", look: "helmet", hat: "#c8d0e0" },
+		pirate: { name: "Pirate", scale: 1, hp: 105, power: 1.05, speed: 3.9, punchCool: 18, aggro: 0.45, miss: 28, think: 9, kick: 0.35, color: "#f5b971", dark: "#b87b2f", look: "bandana", hat: "#c0392b" },
+		bee: { name: "Bee", scale: 0.78, hp: 58, power: 0.7, speed: 5.4, punchCool: 11, aggro: 0.6, miss: 42, think: 5, kick: 0.2, jumpy: true, color: "#ffe14d", dark: "#c9a500", look: "antennae", hat: "#2b2b2b" },
+		viking: { name: "Viking", scale: 1.1, hp: 140, power: 1.1, speed: 3.1, punchCool: 22, aggro: 0.38, miss: 24, think: 11, kick: 0.3, heavy: 1.2, color: "#8fb3c9", dark: "#4f7288", look: "horns", hat: "#f3e7c8" },
+		punk: { name: "Punk", scale: 1, hp: 100, power: 1.05, speed: 4.1, punchCool: 17, aggro: 0.55, miss: 26, think: 9, kick: 0.4, color: "#ff5ec8", dark: "#b4278a", look: "mohawk", hat: "#2b2f4a" },
+		dj: { name: "DJ", scale: 0.98, hp: 110, power: 0.95, speed: 3.6, punchCool: 18, aggro: 0.4, miss: 24, think: 10, kick: 0.3, color: "#3dd6a8", dark: "#1e8f70", look: "phones", hat: "#1b1d2e" },
+		golem: { name: "Golem", scale: 1.35, hp: 240, power: 1.35, speed: 2.2, punchCool: 30, aggro: 0.22, miss: 20, think: 16, kick: 0.2, heavy: 1.6, color: "#b59a7a", dark: "#7a6146", look: "rocks", hat: "#8a7358" },
 	};
 
 	/* ---------- Saved progress ---------- */
@@ -112,7 +130,9 @@
 			weapon: typeof d.weapon === "string" ? d.weapon : null,
 		};
 		if (!s.skins.includes("teal")) s.skins.unshift("teal");
-		if (!s.skins.includes(s.skin)) s.skin = "teal";
+		// Owner-only skins are never bought, so they're kept here; skinById hides them from non-owners
+		const ownerSkin = (SKINS.find((k) => k.id === s.skin) || {}).ownerOnly;
+		if (!s.skins.includes(s.skin) && !ownerSkin) s.skin = "teal";
 		if (s.weapon && !s.weapons.includes(s.weapon)) s.weapon = null;
 		return s;
 	})();
@@ -734,6 +754,7 @@
 		let A;
 		let mult;
 		let done;
+		let trick = null; // the weapon's special move, if it hit with one
 		if (x.wpn) {
 			const w = x.wpn;
 			if (w.holder) {
@@ -741,11 +762,13 @@
 				const arm = A.arms[0];
 				if (A.team === V.team || A.ko || arm.t <= 0 || arm.t > SWING * 0.75 || w.swingHit) return;
 				mult = w.t.mult;
+				trick = w.t;
 				done = () => { w.swingHit = true; };
 			} else if (w.thrownT > 0 && w.thrownBy && !w.thrownHit) {
 				A = w.thrownBy;
 				if (A.team === V.team) return;
 				mult = w.t.mult * 0.85;
+				trick = w.t;
 				done = () => { w.thrownHit = true; };
 			} else {
 				return;
@@ -776,7 +799,9 @@
 		const head = py.kind === "head";
 		const part = head ? 1.7 : py.kind === "torso" ? 1 : 0.55;
 		const dmg = Math.min(60, (rv - 4) * 0.9 * part * A.power * mult);
-		hurt(V, dmg, y, rx / rv, ry / rv, (8 + rv * 0.7) * A.power * Math.min(1.6, mult), at, head);
+		const knock = trick && trick.knock ? trick.knock : 1;
+		hurt(V, dmg, y, rx / rv, ry / rv, (8 + rv * 0.7) * A.power * Math.min(1.6, mult) * knock, at, head);
+		if (trick && trick.stun) V.stun = Math.max(V.stun, Math.min(humans.includes(V) ? 22 : 46, trick.stun));
 	}
 
 	function hurt(V, dmg, part, nx, ny, push, at, head) {
@@ -940,12 +965,16 @@
 	}
 	const visibleScreen = () => Object.values(screens).find((el) => !el.hidden) || null;
 
+	// The ten newer enemies, each joining the rotation at its level
+	const NEW_ENEMIES = [["gremlin", 12], ["robo", 13], ["ghost", 15], ["knight", 16], ["pirate", 18], ["bee", 19], ["viking", 21], ["punk", 22], ["dj", 24], ["golem", 25]];
+
 	// Which enemies can show up at a level: new kinds join as the levels climb
 	function enemyPool(n) {
 		const pool = ["brawler", "zippy", "bruiser"];
 		if (n >= 6) pool.push("hopper");
 		if (n >= 8) pool.push("tank");
 		if (n >= 10) pool.push("ninja");
+		for (const [id, lvl] of NEW_ENEMIES) if (n >= lvl) pool.push(id);
 		return pool;
 	}
 	function roster(n) {
@@ -969,7 +998,12 @@
 		};
 	}
 
-	const skinById = (id) => SKINS.find((k) => k.id === id) || SKINS[0];
+	// Set from ROKI's account check at startup: true only for an account with the Owner tag
+	let ownerView = false;
+	const skinById = (id) => {
+		const k = SKINS.find((s) => s.id === id) || SKINS[0];
+		return k.ownerOnly && !ownerView ? SKINS[0] : k;
+	};
 	// The solo player: the base fighter with the equipped skin's perks added
 	function humanFor(skin, name) {
 		const k = skin.perk || {};
@@ -1516,6 +1550,19 @@
 			dots.push([Q(58), 20, "#555b6e"]);
 		} else if (type === "hammer") {
 			segs.push([Q(3), Q(58), 9, "#c98b4b"], [Q(66, -8), Q(66, 8), 22, "#8e96b0"]);
+		} else if (type === "whip") {
+			segs.push([Q(3), Q(30), 7, "#3a3a4a"], [Q(28), Q(122), 5, "#ff8fc7"]);
+			dots.push([Q(124), 4, "#ff8fc7"]);
+		} else if (type === "lolly") {
+			segs.push([Q(3), Q(48), 7, "#ffffff"]);
+			dots.push([Q(62), 20, "#ff4d8d"], [Q(62), 8, "#ffe7f3"]);
+		} else if (type === "umbrella") {
+			segs.push([Q(3), Q(92), 5, "#5a4a3a"], [Q(78), Q(94), 30, "#3b82f6"]);
+		} else if (type === "shovel") {
+			segs.push([Q(3), Q(50), 8, "#a86f3a"], [Q(46), Q(92), 26, "#9aa3b8"]);
+		} else if (type === "fish") {
+			segs.push([Q(3), Q(56), 14, "#6fd3ff"]);
+			dots.push([Q(72), 10, "#6fd3ff"]);
 		}
 		ctx.lineCap = "round";
 		for (const [p1, p2, w] of segs) stroke(p1, p2, w + 5, OUT);
@@ -1672,6 +1719,111 @@
 		}
 	}
 
+	// Looks for the newer enemies: ears, a bolt-on robot plate, a ghost hood, a helmet, a bandana, antennae, horns, a mohawk, headphones and rocks
+	function drawHat2(f, h, r, dk) {
+		const s = f.s;
+		const fc = f.facing;
+		const look = f.look;
+		ctx.strokeStyle = OUT;
+		ctx.lineWidth = 2.5;
+		if (look === "ears") {
+			ctx.fillStyle = dk;
+			for (const side of [-1, 1]) {
+				ctx.beginPath();
+				ctx.moveTo(h.x + side * r * 0.75, h.y - r * 0.5);
+				ctx.lineTo(h.x + side * r * 1.75, h.y - r * 0.95);
+				ctx.lineTo(h.x + side * r * 0.9, h.y + r * 0.1);
+				ctx.closePath();
+				ctx.fill();
+				ctx.stroke();
+			}
+		} else if (look === "bolt") {
+			ctx.fillStyle = "#5b6b95";
+			ctx.fillRect(h.x - r * 0.85, h.y - r * 0.95, r * 1.7, r * 0.42);
+			ctx.strokeRect(h.x - r * 0.85, h.y - r * 0.95, r * 1.7, r * 0.42);
+			stroke({ x: h.x, y: h.y - r * 0.95 }, { x: h.x, y: h.y - r * 1.7 }, 2.5 * s, OUT);
+			dot({ x: h.x, y: h.y - r * 1.8 }, r * 0.22 + 1.5, OUT);
+			dot({ x: h.x, y: h.y - r * 1.8 }, r * 0.22, f.hat);
+		} else if (look === "hood") {
+			ctx.fillStyle = f.hat;
+			ctx.beginPath();
+			ctx.arc(h.x, h.y - r * 0.1, r * 1.06, Math.PI, 0);
+			ctx.closePath();
+			ctx.fill();
+			ctx.stroke();
+		} else if (look === "helmet") {
+			ctx.fillStyle = f.hat;
+			ctx.beginPath();
+			ctx.arc(h.x, h.y - r * 0.1, r * 1.08, Math.PI, 0);
+			ctx.closePath();
+			ctx.fill();
+			ctx.stroke();
+			dot({ x: h.x - fc * r * 0.1, y: h.y - r * 1.2 }, r * 0.22 + 1.5, OUT);
+			dot({ x: h.x - fc * r * 0.1, y: h.y - r * 1.2 }, r * 0.22, "#ff4d6d");
+		} else if (look === "bandana") {
+			ctx.save();
+			ctx.beginPath();
+			ctx.arc(h.x, h.y, r, 0, TAU);
+			ctx.clip();
+			ctx.fillStyle = f.hat;
+			ctx.fillRect(h.x - r, h.y - r * 0.55, r * 2, r * 0.3);
+			ctx.restore();
+			const tail = { x: h.x - fc * r * 1.05, y: h.y - r * 0.4 };
+			stroke(tail, { x: tail.x - fc * 12 * s, y: tail.y + 4 * s }, 4 * s, f.hat);
+		} else if (look === "antennae") {
+			for (const side of [-1, 1]) {
+				const base = { x: h.x + side * r * 0.4, y: h.y - r * 0.85 };
+				const tip = { x: h.x + side * r * 0.9, y: h.y - r * 1.75 };
+				stroke(base, tip, 2.5 * s, OUT);
+				dot(tip, r * 0.2 + 1.5, OUT);
+				dot(tip, r * 0.2, f.hat);
+			}
+		} else if (look === "horns") {
+			for (const side of [-1, 1]) {
+				ctx.fillStyle = f.hat;
+				ctx.beginPath();
+				ctx.moveTo(h.x + side * r * 0.6, h.y - r * 0.7);
+				ctx.quadraticCurveTo(h.x + side * r * 1.6, h.y - r * 0.9, h.x + side * r * 1.3, h.y - r * 1.8);
+				ctx.quadraticCurveTo(h.x + side * r * 1.1, h.y - r * 1.1, h.x + side * r * 0.2, h.y - r * 0.9);
+				ctx.closePath();
+				ctx.fill();
+				ctx.stroke();
+			}
+		} else if (look === "mohawk") {
+			ctx.fillStyle = f.hat;
+			ctx.beginPath();
+			ctx.moveTo(h.x - r * 0.4, h.y - r * 0.6);
+			ctx.lineTo(h.x - fc * r * 0.1, h.y - r * 1.75);
+			ctx.lineTo(h.x + r * 0.4, h.y - r * 0.6);
+			ctx.closePath();
+			ctx.fill();
+			ctx.stroke();
+		} else if (look === "phones") {
+			ctx.strokeStyle = f.hat;
+			ctx.lineWidth = 4 * s + 2;
+			ctx.beginPath();
+			ctx.arc(h.x, h.y, r * 1.08, Math.PI * 1.1, Math.PI * 1.9);
+			ctx.stroke();
+			ctx.strokeStyle = OUT;
+			ctx.lineWidth = 2.5;
+			for (const side of [-1, 1]) {
+				ctx.fillStyle = f.hat;
+				ctx.beginPath();
+				ctx.arc(h.x + side * r * 1.08, h.y + r * 0.15, r * 0.36, 0, TAU);
+				ctx.fill();
+				ctx.stroke();
+			}
+		} else if (look === "rocks") {
+			ctx.fillStyle = f.hat;
+			for (const [dx, dy] of [[-0.7, 0.9], [0, 1.1], [0.7, 0.9]]) {
+				ctx.beginPath();
+				ctx.arc(h.x + dx * r, h.y - dy * r, r * 0.34, 0, TAU);
+				ctx.fill();
+				ctx.stroke();
+			}
+		}
+	}
+
 	function drawHead(f, col, dk) {
 		const s = f.s;
 		const fc = f.facing;
@@ -1688,6 +1840,7 @@
 		ctx.fill();
 		dot({ x: h.x - r * 0.4, y: h.y - r * 0.45 }, r * 0.24, "rgba(255, 255, 255, 0.65)");
 		drawHat(f, h, r, dk);
+		drawHat2(f, h, r, dk);
 
 		// Face looks toward where the fighter is aiming
 		const look = norm(f.aim.x - h.x, f.aim.y - h.y);
@@ -1883,7 +2036,8 @@
 	}
 
 	function shopItem(kind, id, name, price, perk) {
-		const owned = kind === "skin" ? save.skins.includes(id) : id === null || save.weapons.includes(id);
+		const ownerSkin = kind === "skin" && !!(SKINS.find((k) => k.id === id) || {}).ownerOnly;
+		const owned = kind === "skin" ? ownerSkin || save.skins.includes(id) : id === null || save.weapons.includes(id);
 		const on = kind === "skin" ? save.skin === id : save.weapon === id;
 		const btn = document.createElement("button");
 		btn.type = "button";
@@ -1894,7 +2048,7 @@
 		nameEl.textContent = name;
 		const perkEl = document.createElement("span");
 		perkEl.className = "item-perk";
-		perkEl.textContent = perkText(perk);
+		perkEl.textContent = typeof perk === "string" ? perk : perkText(perk);
 		const tagEl = document.createElement("span");
 		tagEl.className = "item-tag" + (owned ? "" : " price");
 		tagEl.textContent = on ? "Using" : owned ? "Owned · tap to use" : `${price} coins`;
@@ -1945,8 +2099,12 @@
 
 	function renderShop() {
 		$("shop-coins").textContent = `${save.coins} coins`;
-		$("shop-weapons").replaceChildren(shopItem("weapon", null, "Fists", 0), ...WEAPON_IDS.map((id) => shopItem("weapon", id, WEAPONS[id].name, WEAPONS[id].price)));
-		$("shop-skins").replaceChildren(...SKINS.map((k) => shopItem("skin", k.id, k.name, k.price, k.perk)));
+		$("shop-weapons").replaceChildren(shopItem("weapon", null, "Fists", 0), ...WEAPON_IDS.map((id) => shopItem("weapon", id, WEAPONS[id].name, WEAPONS[id].price, WEAPONS[id].note)));
+		const visible = SKINS.filter((k) => !k.ownerOnly || ownerView);
+		$("shop-skins").replaceChildren(...visible.map((k) => {
+			const extra = perkText(k.perk);
+			return shopItem("skin", k.id, k.name, k.price, k.ownerOnly ? "Owner only" + (extra ? " · " + extra : "") : k.perk);
+		}));
 	}
 
 	/* ---------- Main loop ---------- */
@@ -1969,6 +2127,15 @@
 	toMenu();
 	resize();
 	requestAnimationFrame(frame);
+
+	// Ask ROKI who is logged in: the Owner tag unlocks the owner-only skins
+	fetch("/account/me", { cache: "no-store" })
+		.then((r) => (r.ok ? r.json() : null))
+		.then((d) => {
+			ownerView = !!(d && d.owner);
+			if (ownerView) renderShop();
+		})
+		.catch(() => {});
 
 	// For ROKI's automatic play test: a peek at the game, and a way to start any level
 	window.__wobbleBrawl = {
