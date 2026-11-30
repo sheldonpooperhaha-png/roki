@@ -68,15 +68,31 @@
 		{ id: "lime", name: "Lime", price: 50, color: "#9be15d", dark: "#5fa52e", look: "cap", hat: "#2f6fe0" },
 		{ id: "bubble", name: "Bubblegum", price: 80, color: "#ff8fc7", dark: "#d9549a", look: "party", hat: "#ffd23f" },
 		{ id: "ice", name: "Ice", price: 120, color: "#9fd8ff", dark: "#5aa6e0", look: "beanie", hat: "#ffffff" },
-		{ id: "shadow", name: "Shadow", price: 160, color: "#5b6185", dark: "#363a57", look: "band", band: "#ff4d6d" },
-		{ id: "gold", name: "Gold", price: 250, color: "#ffc93c", dark: "#c9930a", look: "tophat", hat: "#1b1d2e" },
+		{ id: "shadow", name: "Shadow", price: 160, color: "#5b6185", dark: "#363a57", look: "band", band: "#ff4d6d", perk: { hp: 15 } },
+		{ id: "gold", name: "Gold", price: 250, color: "#ffc93c", dark: "#c9930a", look: "tophat", hat: "#1b1d2e", perk: { coins: 0.3 } },
+		{ id: "neon", name: "Neon", price: 400, color: "#00f0ff", dark: "#00a3b3", look: "cap", hat: "#ff00aa", perk: { power: 0.2 } },
+		{ id: "royal", name: "Royal", price: 700, color: "#b388ff", dark: "#7a4fd1", look: "crown", perk: { hp: 25, speed: 0.1, coins: 0.2 } },
 	];
+	// Skin perks apply in solo levels only, so duels stay even
+	const perkText = (perk) => {
+		if (!perk) return "";
+		const pct = (v) => Math.round(v * 100);
+		const parts = [];
+		if (perk.hp) parts.push(`+${perk.hp} HP`);
+		if (perk.power) parts.push(`+${pct(perk.power)}% punch`);
+		if (perk.speed) parts.push(`+${pct(perk.speed)}% speed`);
+		if (perk.coins) parts.push(`+${pct(perk.coins)}% coins`);
+		return parts.join(", ");
+	};
 	const P2_SKIN = { color: "#ff7a45", dark: "#c4501f", look: "cap", hat: "#1b1d2e" };
 	const HUMAN = { scale: 1, hp: 120, power: 1.12, speed: 4.7, punchCool: 14 };
 	const TYPES = {
 		brawler: { name: "Brawler", scale: 1, hp: 100, power: 0.9, speed: 3.3, punchCool: 22, aggro: 0.34, miss: 30, think: 12, kick: 0.25, color: "#ff7a45", dark: "#c4501f", look: "plain" },
 		zippy: { name: "Zippy", scale: 0.86, hp: 70, power: 0.75, speed: 4.5, punchCool: 15, aggro: 0.5, miss: 34, think: 8, kick: 0.15, color: "#ffd23f", dark: "#c99a06", look: "spikes" },
 		bruiser: { name: "Bruiser", scale: 1.22, hp: 150, power: 1.2, speed: 2.6, punchCool: 26, aggro: 0.3, miss: 24, think: 14, kick: 0.35, heavy: 1.3, color: "#a78bfa", dark: "#7458d6", look: "brows" },
+		hopper: { name: "Hopper", scale: 0.8, hp: 62, power: 0.7, speed: 5.2, punchCool: 12, aggro: 0.6, miss: 40, think: 6, kick: 0.3, jumpy: true, color: "#c3ff4d", dark: "#7fb818", look: "spikes" },
+		tank: { name: "Tank", scale: 1.4, hp: 210, power: 1.05, speed: 2.1, punchCool: 30, aggro: 0.2, miss: 26, think: 18, kick: 0.2, heavy: 1.7, color: "#6ab0ff", dark: "#2c6fc4", look: "plain" },
+		ninja: { name: "Ninja", scale: 0.95, hp: 95, power: 1, speed: 4.6, punchCool: 14, aggro: 0.55, miss: 18, think: 7, kick: 0.45, color: "#7d86b8", dark: "#4a5180", look: "cap", hat: "#ff4d6d" },
 		boss: { name: "The Boss", scale: 1.55, hp: 290, power: 1.45, speed: 2.9, punchCool: 24, aggro: 0.42, miss: 20, think: 11, kick: 0.3, heavy: 1.45, color: "#ff4d6d", dark: "#b81d3c", look: "crown" },
 	};
 
@@ -924,12 +940,20 @@
 	}
 	const visibleScreen = () => Object.values(screens).find((el) => !el.hidden) || null;
 
+	// Which enemies can show up at a level: new kinds join as the levels climb
+	function enemyPool(n) {
+		const pool = ["brawler", "zippy", "bruiser"];
+		if (n >= 6) pool.push("hopper");
+		if (n >= 8) pool.push("tank");
+		if (n >= 10) pool.push("ninja");
+		return pool;
+	}
 	function roster(n) {
 		const fixed = { 1: ["brawler"], 2: ["zippy"], 3: ["bruiser"], 4: ["brawler", "zippy"], 5: ["boss"] };
 		if (fixed[n]) return fixed[n];
-		if (n % 5 === 0) return n >= 15 ? ["boss", pick(["zippy", "brawler"]), pick(["zippy", "brawler"])] : ["boss", pick(["zippy", "brawler"])];
+		if (n % 5 === 0) return n >= 15 ? ["boss", pick(enemyPool(n)), pick(enemyPool(n))] : ["boss", pick(enemyPool(n))];
 		const count = Math.min(3, 1 + Math.floor((n - 2) / 4));
-		return Array.from({ length: count }, () => pick(["brawler", "zippy", "bruiser"]));
+		return Array.from({ length: count }, () => pick(enemyPool(n)));
 	}
 
 	function enemyFor(type, n) {
@@ -946,6 +970,11 @@
 	}
 
 	const skinById = (id) => SKINS.find((k) => k.id === id) || SKINS[0];
+	// The solo player: the base fighter with the equipped skin's perks added
+	function humanFor(skin, name) {
+		const k = skin.perk || {};
+		return { ...HUMAN, ...skin, name, hp: HUMAN.hp + (k.hp || 0), power: HUMAN.power * (1 + (k.power || 0)), speed: HUMAN.speed * (1 + (k.speed || 0)) };
+	}
 
 	function clearArena() {
 		for (const f of fighters) release(f);
@@ -967,7 +996,7 @@
 		clearArena();
 		mode = "solo";
 		level = n;
-		const p = makeFighter({ ...HUMAN, ...skinById(save.skin), name: "You" }, 300, "p1", 1);
+		const p = makeFighter(humanFor(skinById(save.skin), "You"), 300, "p1", 1);
 		if (!demo && save.weapon) {
 			p.equip = save.weapon;
 			p.equipT = 20;
@@ -1044,7 +1073,8 @@
 
 	function finishLevel() {
 		const p = humans[0];
-		const earned = 8 + level * 4 + Math.round((10 * p.hp) / p.maxHp);
+		const bonus = 1 + ((skinById(save.skin).perk || {}).coins || 0);
+		const earned = Math.round((8 + level * 4 + Math.round((10 * p.hp) / p.maxHp)) * bonus);
 		save.coins += earned;
 		save.best = Math.max(save.best, level);
 		persist();
@@ -1200,7 +1230,7 @@
 			if (!e.weapon && !e.held && dist < reach && Math.random() < 0.12 + t.aggro * 0.1) ai.want = "grab";
 			if (e.heldBy && Math.random() < 0.5) e.heldBy.held.t -= 10;
 			if (e.weapon && dist > 380 && Math.random() < 0.05) grab(e); // throw it
-			if (e.grounded && dist > reach * 1.6 && Math.random() < 0.06) jump(e);
+			if (e.grounded && dist > reach * 1.6 && Math.random() < (t.jumpy ? 0.25 : 0.06)) jump(e);
 			if (dist > reach * 0.9 && dist < 380 && e.lungeCool <= 0 && Math.random() < 0.25 + t.aggro * 0.6) lunge(e, Math.sign(dx));
 		}
 		if (ai.target) {
@@ -1809,7 +1839,7 @@
 		ctx = saved;
 	}
 
-	function shopItem(kind, id, name, price) {
+	function shopItem(kind, id, name, price, perk) {
 		const owned = kind === "skin" ? save.skins.includes(id) : id === null || save.weapons.includes(id);
 		const on = kind === "skin" ? save.skin === id : save.weapon === id;
 		const btn = document.createElement("button");
@@ -1819,10 +1849,13 @@
 		const nameEl = document.createElement("span");
 		nameEl.className = "item-name";
 		nameEl.textContent = name;
+		const perkEl = document.createElement("span");
+		perkEl.className = "item-perk";
+		perkEl.textContent = perkText(perk);
 		const tagEl = document.createElement("span");
 		tagEl.className = "item-tag" + (owned ? "" : " price");
 		tagEl.textContent = on ? "Using" : owned ? "Owned · tap to use" : `${price} coins`;
-		btn.append(cv, nameEl, tagEl);
+		btn.append(cv, nameEl, perkEl, tagEl);
 		paintPreview(cv, () => {
 			if (kind === "skin") {
 				ctx.translate(48, 52);
@@ -1870,7 +1903,7 @@
 	function renderShop() {
 		$("shop-coins").textContent = `${save.coins} coins`;
 		$("shop-weapons").replaceChildren(shopItem("weapon", null, "Fists", 0), ...WEAPON_IDS.map((id) => shopItem("weapon", id, WEAPONS[id].name, WEAPONS[id].price)));
-		$("shop-skins").replaceChildren(...SKINS.map((k) => shopItem("skin", k.id, k.name, k.price)));
+		$("shop-skins").replaceChildren(...SKINS.map((k) => shopItem("skin", k.id, k.name, k.price, k.perk)));
 	}
 
 	/* ---------- Main loop ---------- */
@@ -1897,6 +1930,8 @@
 	// For ROKI's automatic play test: a peek at the game, and a way to start any level
 	window.__wobbleBrawl = {
 		startAt: (n) => startLevel(Math.max(1, Math.floor(n) || 1)),
+		roster: (n) => roster(n),
+		finish: () => finishLevel(),
 		peek: () => ({
 			state, mode, level, round, score: [...score], coins: save.coins, skin: save.skin, weapon: save.weapon, view,
 			fighters: fighters.map((f) => ({
