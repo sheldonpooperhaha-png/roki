@@ -143,7 +143,29 @@
 	/* ---------- Physics world ---------- */
 	const engine = Engine.create({ positionIterations: 10, velocityIterations: 8, constraintIterations: 6 });
 	engine.gravity.y = 0.85;
-	const G_STEP = 0.85 * 0.001 * STEP * STEP; // how much speed gravity adds per step
+	// Arena modifiers: each one changes how the rooftop plays
+	const ARENAS = [
+		{ id: "moon", name: "Moon Gravity", gravity: 0.35 },
+		{ id: "heavy", name: "Heavy Air", gravity: 1.5 },
+		{ id: "wind", name: "Gusty Winds", wind: 0.09 },
+		{ id: "ice", name: "Icy Rooftop", friction: 0.03 },
+	];
+	let arena = null; // the modifier on this level, or null
+	let windT = 0;
+	// How much speed gravity adds per step (it can change with the arena)
+	const gStep = () => engine.gravity.y * 0.001 * STEP * STEP;
+	// Levels 1 and 2 stay plain; boss levels always get a modifier, others half the time
+	function pickArena(n) {
+		if (n < 3) return null;
+		if (n % 5 !== 0 && Math.random() < 0.5) return null;
+		return pick(ARENAS);
+	}
+	function applyArena(a) {
+		arena = a;
+		engine.gravity.y = a && a.gravity ? a.gravity : 0.85;
+		const floor = Composite.allBodies(world).find((b) => b.label === "floor");
+		if (floor) floor.friction = a && a.friction ? a.friction : 0.9;
+	}
 	const world = engine.world;
 	const wall = { isStatic: true, friction: 0.9, restitution: 0.1 };
 	Composite.add(world, [
@@ -540,7 +562,7 @@
 				let vy = -3;
 				if (opp && (opp.torso.position.x - hand.x) * fc > 0) {
 					const steps = Math.max(4, Math.abs(opp.torso.position.x - hand.x) / SPEED);
-					vy = clamp((opp.torso.position.y - 10 * opp.s - hand.y) / steps - 0.5 * G_STEP * steps, -12, 6);
+					vy = clamp((opp.torso.position.y - 10 * opp.s - hand.y) / steps - 0.5 * gStep() * steps, -12, 6);
 				}
 				Body.setVelocity(w.body, { x: fc * SPEED, y: vy });
 				Body.setAngularVelocity(w.body, fc * 0.3);
@@ -1013,6 +1035,7 @@
 	}
 
 	function clearArena() {
+		applyArena(null);
 		for (const f of fighters) release(f);
 		for (const w of [...weapons]) removeWeapon(w);
 		for (const f of fighters) removeFighter(f);
@@ -1057,8 +1080,9 @@
 
 	function startLevel(n) {
 		setupSolo(n, false);
+		applyArena(pickArena(n));
 		state = "fight";
-		banner = { title: `Level ${n}`, sub: enemies.map((e) => e.name).join(" + "), life: 110, max: 110 };
+		banner = { title: `Level ${n}`, sub: (arena ? arena.name + " · " : "") + enemies.map((e) => e.name).join(" + "), life: 110, max: 110 };
 		hintT = n === 1 ? 480 : 0;
 		show(null);
 		canvas.focus();
@@ -1311,6 +1335,12 @@
 		for (const e of enemies) enemyThink(e);
 		for (const f of fighters) control(f);
 
+		// Gusty Winds: a slow push back and forth on every fighter
+		if (arena && arena.wind) {
+			windT++;
+			const push = arena.wind * Math.sin(windT / 90);
+			for (const f of fighters) for (const b of f.bodies) addVel(b, push, 0);
+		}
 		Engine.update(engine, STEP * ts);
 
 		for (const f of fighters) {
@@ -2176,7 +2206,7 @@
 		roster: (n) => roster(n),
 		finish: () => finishLevel(),
 		peek: () => ({
-			state, mode, level, round, score: [...score], coins: save.coins, skin: save.skin, weapon: save.weapon, view,
+			state, mode, level, round, score: [...score], coins: save.coins, skin: save.skin, weapon: save.weapon, view, arena: arena ? arena.id : null, gravity: engine.gravity.y,
 			fighters: fighters.map((f) => ({
 				name: f.name, team: f.team, hp: f.hp, ko: f.ko, x: f.torso.position.x, y: f.torso.position.y, angle: f.torso.angle,
 				headX: f.head.position.x, headY: f.head.position.y, grounded: f.grounded, weapon: f.weapon ? f.weapon.type : null, holding: f.held ? f.held.foe.name : null, heldBy: f.heldBy ? f.heldBy.name : null, vx: vel(f.torso).x,
