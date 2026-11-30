@@ -688,13 +688,13 @@
 		const opp = nearestOpponent(f);
 		if (opp && !opp.heldBy) {
 			const dx = opp.torso.position.x - f.torso.position.x;
-			if (Math.abs(dx) < 125 * f.s + 20 * opp.s && Math.abs(opp.torso.position.y - f.torso.position.y) < 190) {
+			if (Math.abs(dx) < 170 * f.s + 20 * opp.s && Math.abs(opp.torso.position.y - f.torso.position.y) < 190) {
 				f.facing = Math.sign(dx) || f.facing;
 				f.reach = { foe: opp, t: 22 };
 				return;
 			}
 		}
-		f.reach = { w: nearestFreeWeapon(f, 130 * f.s), t: 24 };
+		f.reach = { w: nearestFreeWeapon(f, 160 * f.s), t: 24 };
 	}
 
 	// The hand closes on whatever part of the enemy it touched; they go limp until thrown or free
@@ -703,7 +703,7 @@
 		const hand = along(arm, 16 * f.s);
 		const joint = Constraint.create({ bodyA: arm, pointA: rot({ x: 0, y: 16 * f.s }, arm.angle), bodyB: b, pointB: { x: hand.x - b.position.x, y: hand.y - b.position.y }, length: 0, stiffness: 0.7, damping: 0.1 });
 		Composite.add(world, joint);
-		f.held = { foe: o, joint, t: 150 };
+		f.held = { foe: o, joint, t: 240 };
 		o.heldBy = f;
 		drop(o, false);
 		o.reach = null;
@@ -726,7 +726,7 @@
 		const fc = f.facing;
 		const k = 1 / Math.sqrt(o.weight);
 		const carry = vel(f.torso).x * 0.5;
-		for (const b of o.bodies) Body.setVelocity(b, { x: fc * 9.5 * k + carry, y: -8.5 * k });
+		for (const b of o.bodies) Body.setVelocity(b, { x: fc * 12.5 * k + carry, y: -8.5 * k });
 		Body.setAngularVelocity(o.torso, fc * 0.25);
 		o.stun = Math.max(o.stun, 30);
 		o.thrownBy = f;
@@ -778,7 +778,7 @@
 		} else if (x.wb && x.wb.f !== V && x.wb.f.thrownT > 0 && x.wb.f.thrownBy && x.wb.f.thrownBy.team !== V.team && !x.wb.f.thrownHit) {
 			const T = x.wb.f;
 			A = T.thrownBy;
-			mult = 0.7;
+			mult = 1;
 			done = () => { T.thrownHit = true; };
 		} else {
 			const px = x.wb;
@@ -1206,7 +1206,7 @@
 		const tapR = wasPressed(c.right);
 		const tapL = wasPressed(c.left);
 		if (f.heldBy) {
-			if (tapR || tapL || wasPressed(c.jump) || wasPressed(c.kick)) f.heldBy.held.t -= 14; // mash to break free
+			if (tapR || tapL || wasPressed(c.jump) || wasPressed(c.kick)) f.heldBy.held.t -= 9; // mash to break free
 			f.move = 0;
 			return;
 		}
@@ -1276,7 +1276,7 @@
 				ai.target = null;
 			}
 		}
-		if (e.held && e.held.t < 115) grab(e); // throw the one it's holding
+		if (e.held && e.held.t < 205) grab(e); // throw the one it's holding
 		if (ai.want === "grab") {
 			grab(e);
 			ai.want = null;
