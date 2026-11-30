@@ -1828,7 +1828,7 @@
 				ctx.stroke();
 			}
 			ctx.fillStyle = "#1b1d2e";
-			ctx.fillRect(h.x - r, h.y - r * 0.38, r * 2, r * 0.2);
+			ctx.fillRect(h.x - r, h.y - r * 0.62, r * 2, r * 0.18);
 		} else if (look === "tattoos") {
 			// Sukuna: dark spiky hair and cheek marks
 			ctx.fillStyle = f.hat;
