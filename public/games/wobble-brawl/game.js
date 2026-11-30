@@ -130,6 +130,7 @@
 			weapons: list(d.weapons, (v) => v in WEAPONS),
 			skin: typeof d.skin === "string" ? d.skin : "teal",
 			weapon: typeof d.weapon === "string" ? d.weapon : null,
+			dailyDone: typeof d.dailyDone === "string" ? d.dailyDone : "",
 		};
 		if (!s.skins.includes("teal")) s.skins.unshift("teal");
 		// Owner-only skins are never bought, so they're kept here; skinById hides them from non-owners
@@ -152,6 +153,17 @@
 	];
 	let arena = null; // the modifier on this level, or null
 	let windT = 0;
+	// Combo: hits in a row by the player; a longer chain pays more coins at the end of the level
+	let combo = 0, comboT = 0, bestCombo = 0, dropT = 0;
+	// Boss Rush: every level is a boss; Daily: one shared arena per day, with a bonus the first clear
+	let bossRush = false, dailyNow = false, levelDaily = false, dailyArena = null;
+	const dayKey = () => new Date().toISOString().slice(0, 10);
+	function landHit(at) {
+		combo++;
+		comboT = 120;
+		bestCombo = Math.max(bestCombo, combo);
+		if (combo >= 3) popups.push({ x: at.x, y: at.y - 40, text: `${combo}x COMBO`, size: 22 + Math.min(14, combo), life: 50, max: 50, color: "#ffd23f" });
+	}
 	// How much speed gravity adds per step (it can change with the arena)
 	const gStep = () => engine.gravity.y * 0.001 * STEP * STEP;
 	// Levels 1 and 2 stay plain; boss levels always get a modifier, others half the time
@@ -826,6 +838,7 @@
 		const knock = trick && trick.knock ? trick.knock : 1;
 		hurt(V, dmg, y, rx / rv, ry / rv, (8 + rv * 0.7) * A.power * Math.min(1.6, mult) * knock, at, head);
 		if (trick && trick.stun) V.stun = Math.max(V.stun, Math.min(humans.includes(V) ? 22 : 46, trick.stun));
+		if (humans.includes(A) && !humans.includes(V) && dmg >= 6) landHit(at);
 	}
 
 	function hurt(V, dmg, part, nx, ny, push, at, head) {
@@ -1002,6 +1015,7 @@
 		return pool;
 	}
 	function roster(n) {
+		if (bossRush) return n >= 9 ? ["boss", pick(enemyPool(n))] : ["boss"]; // Boss Rush: boss after boss
 		const fixed = { 1: ["brawler"], 2: ["zippy"], 3: ["bruiser"], 4: ["brawler", "zippy"], 5: ["boss"] };
 		if (fixed[n]) return fixed[n];
 		if (n % 5 === 0) return n >= 15 ? ["boss", pick(enemyPool(n)), pick(enemyPool(n))] : ["boss", pick(enemyPool(n))];
@@ -1036,6 +1050,7 @@
 
 	function clearArena() {
 		applyArena(null);
+		combo = comboT = bestCombo = dropT = 0;
 		for (const f of fighters) release(f);
 		for (const w of [...weapons]) removeWeapon(w);
 		for (const f of fighters) removeFighter(f);
@@ -1080,7 +1095,9 @@
 
 	function startLevel(n) {
 		setupSolo(n, false);
-		applyArena(pickArena(n));
+		levelDaily = dailyNow;
+		dailyNow = false;
+		applyArena(levelDaily ? dailyArena : pickArena(n));
 		state = "fight";
 		banner = { title: `Level ${n}`, sub: (arena ? arena.name + " · " : "") + enemies.map((e) => e.name).join(" + "), life: 110, max: 110 };
 		hintT = n === 1 ? 480 : 0;
@@ -1134,7 +1151,13 @@
 	function finishLevel() {
 		const p = humans[0];
 		const bonus = 1 + ((skinById(save.skin).perk || {}).coins || 0);
-		const earned = Math.round((8 + level * 4 + Math.round((10 * p.hp) / p.maxHp)) * bonus);
+		const comboBonus = bestCombo * 3;
+		let earned = Math.round((8 + level * 4 + Math.round((10 * p.hp) / p.maxHp)) * bonus) + comboBonus;
+		// The daily challenge pays a bonus the first time it's cleared each day
+		const today = dayKey();
+		const dailyBonus = levelDaily && save.dailyDone !== today ? 100 : 0;
+		if (dailyBonus) save.dailyDone = today;
+		earned += dailyBonus;
 		save.coins += earned;
 		save.best = Math.max(save.best, level);
 		persist();
@@ -1155,7 +1178,29 @@
 		if (shopBack === "menu") toMenu();
 	}
 
-	$("play").addEventListener("click", () => { audio(); startLevel(1); });
+	$("play").addEventListener("click", () => { audio(); bossRush = false; startLevel(1); });
+	// Boss Rush starts at level 5, where the first boss waits
+	$("rush").addEventListener("click", () => { audio(); bossRush = true; startLevel(5); });
+	// Daily: the same arena for everyone today, and a bonus the first time it's cleared
+	$("daily").addEventListener("click", () => {
+		audio();
+		bossRush = false;
+		let h = 0;
+		for (const ch of dayKey()) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+		dailyArena = ARENAS[h % ARENAS.length];
+		dailyNow = true;
+		startLevel(6 + (h % 4));
+	});
+	// Share how far you got to the chat, so friends can try to beat it
+	$("share").addEventListener("click", async () => {
+		const text = `I made it to level ${level} in Wobble Brawl with a ${bestCombo}x best combo. Beat that!`;
+		try {
+			const r = await fetch("/chat/send", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text }) });
+			$("share").textContent = r.ok ? "Shared to chat" : "Couldn't share";
+		} catch (e) {
+			$("share").textContent = "Couldn't share";
+		}
+	});
 	$("duo").addEventListener("click", () => { audio(); startDuo(); });
 	$("menu-shop").addEventListener("click", openShop);
 	$("next").addEventListener("click", () => startLevel(level + 1));
@@ -1335,6 +1380,12 @@
 		for (const e of enemies) enemyThink(e);
 		for (const f of fighters) control(f);
 
+		// Combo fades if you stop hitting; a weapon drops on the roof every 15 seconds
+		if (state === "fight" && comboT > 0 && --comboT === 0) combo = 0;
+		if (state === "fight" && mode === "solo" && ++dropT % 900 === 0) {
+			spawnWeapon(pick(WEAPON_IDS), rand(360, WORLD_W - 360));
+			popups.push({ x: WORLD_W / 2, y: 200, text: "Weapon drop!", size: 26, life: 60, max: 60, color: "#ffffff" });
+		}
 		// Gusty Winds: a slow push back and forth on every fighter
 		if (arena && arena.wind) {
 			windT++;
