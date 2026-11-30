@@ -88,9 +88,10 @@
 		if (!perk) return "";
 		const pct = (v) => Math.round(v * 100);
 		const parts = [];
-		if (perk.hp) parts.push(`+${perk.hp} HP`);
-		if (perk.power) parts.push(`+${pct(perk.power)}% punch`);
-		if (perk.speed) parts.push(`+${pct(perk.speed)}% speed`);
+		const sign = (v) => (v < 0 ? "−" : "+");
+		if (perk.hp) parts.push(`${sign(perk.hp)}${Math.abs(perk.hp)} HP`);
+		if (perk.power) parts.push(`${sign(perk.power)}${Math.abs(pct(perk.power))}% punch`);
+		if (perk.speed) parts.push(`${sign(perk.speed)}${Math.abs(pct(perk.speed))}% speed`);
 		if (perk.coins) parts.push(`+${pct(perk.coins)}% coins`);
 		return parts.join(", ");
 	};
@@ -115,6 +116,16 @@
 		dj: { name: "DJ", scale: 0.98, hp: 110, power: 0.95, speed: 3.6, punchCool: 18, aggro: 0.4, miss: 24, think: 10, kick: 0.3, color: "#3dd6a8", dark: "#1e8f70", look: "phones", hat: "#1b1d2e" },
 		golem: { name: "Golem", scale: 1.35, hp: 240, power: 1.35, speed: 2.2, punchCool: 30, aggro: 0.22, miss: 20, think: 16, kick: 0.2, heavy: 1.6, color: "#b59a7a", dark: "#7a6146", look: "rocks", hat: "#8a7358" },
 	};
+
+	// Play as any enemy: its look and stats, for a very expensive price
+	for (const id of Object.keys(TYPES)) {
+		const t = TYPES[id];
+		SKINS.push({
+			id: "as_" + id, name: t.name, price: Math.round(800 + t.hp * 4 + t.power * 200),
+			color: t.color, dark: t.dark, look: t.look, hat: t.hat, scale: t.scale,
+			perk: { hp: t.hp - HUMAN.hp, power: t.power / HUMAN.power - 1, speed: t.speed / HUMAN.speed - 1 },
+		});
+	}
 
 	/* ---------- Saved progress ---------- */
 	const SAVE_KEY = "wobble-brawl:save";
