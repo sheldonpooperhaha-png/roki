@@ -82,6 +82,7 @@
 		{ id: "owner_boss", name: "Owner Boss", price: 0, ownerOnly: true, color: "#ff2d55", dark: "#8c0a24", look: "crown", scale: 1.55, perk: { hp: 380, power: 1.5, speed: 0.2 } },
 		{ id: "owner_gojo", name: "Gojo", price: 0, ownerOnly: true, color: "#8fd3ff", dark: "#3a7fbf", look: "spiky", hat: "#f2f2f8" },
 		{ id: "owner_sukuna", name: "Sukuna", price: 0, ownerOnly: true, color: "#d7262e", dark: "#7a0f0f", look: "tattoos", hat: "#1b1d2e" },
+		{ id: "owner_god", name: "GOD", price: 0, ownerOnly: true, godOnly: true, color: "#fff3b0", dark: "#c99a06", look: "crown", hat: "#ffffff", scale: 1.4, perk: { hp: 480, power: 1.8, speed: 0.25 } },
 	];
 	// Skin perks apply in solo levels only, so duels stay even
 	const perkText = (perk) => {
@@ -416,7 +417,10 @@
 	function control(f) {
 		const s = f.s;
 		const T = f.torso;
+		const wasStunned = f.stun > 0;
 		if (f.stun > 0) f.stun--;
+		if (f.grace > 0) f.grace--;
+		if (wasStunned && f.stun <= 0) f.grace = 18; // a short breather to get up before the next hit lands in full
 		if (f.heldBy) f.stun = Math.max(f.stun, 2);
 		if (f.held) {
 			const h = f.held;
@@ -941,15 +945,23 @@
 
 	function hurt(V, dmg, part, nx, ny, push, at, head) {
 		if (V.ko) return;
-		dmg = Math.max(1, Math.round(dmg * (V.shieldT > 0 ? 0.4 : 1))); // a shield takes 60% off
+		// Blocking (hold E) takes 65% off and most of the knockback; a shield takes 60% off; right after a stun there is a breather
+		const inGrace = (V.grace || 0) > 0 && !(V.stun > 0);
+		const guard = V.blocking ? 0.35 : 1;
+		dmg = Math.max(1, Math.round(dmg * (V.shieldT > 0 ? 0.4 : 1) * guard * (inGrace ? 0.5 : 1)));
 		V.hp = Math.max(0, V.hp - dmg);
 		V.flash = 6;
 		V.hurt = 30;
+		push *= V.blocking ? 0.3 : 1;
+		// Pinned against a side wall, the knock bounces back into the fight instead of holding them there
+		const wx = V.torso.position.x;
+		const kx = (wx > WORLD_W - 140 && nx > 0) || (wx < 140 && nx < 0) ? -nx * 0.6 : nx;
 		const kb = push / V.weight;
-		addVel(part, nx * kb, ny * kb - 2);
-		addVel(V.torso, nx * kb * 0.6, ny * kb * 0.4 - 2.5);
-		addVel(V.head, nx * kb * 0.5, -1.5);
-		if (dmg >= 8) V.stun = Math.max(V.stun, Math.min(humans.includes(V) ? 22 : 46, Math.round(dmg * 1.6)));
+		addVel(part, kx * kb, ny * kb - 2);
+		addVel(V.torso, kx * kb * 0.6, ny * kb * 0.4 - 2.5);
+		addVel(V.head, kx * kb * 0.5, -1.5);
+		if (dmg >= 8 && !inGrace) V.stun = Math.max(V.stun, Math.min(humans.includes(V) ? 22 : 46, Math.round(dmg * 1.6)));
+		if (V.blocking) popups.push({ x: at.x, y: at.y - 30, text: "BLOCK", size: 20, life: 40, max: 40, color: "#7fe3c4" });
 		if (V.weapon && dmg >= 18 && Math.random() < 0.4) drop(V, false);
 		if (V.held && dmg >= 8) release(V);
 		if (dmg >= 8) V.reach = null;
@@ -1146,9 +1158,10 @@
 
 	// Set from ROKI's account check at startup: true only for an account with the Owner tag
 	let ownerView = false;
+	let godView = false; // the GOD skin is for the account named youssef only
 	const skinById = (id) => {
 		const k = SKINS.find((s) => s.id === id) || SKINS[0];
-		return k.ownerOnly && !ownerView ? SKINS[0] : k;
+		return (k.ownerOnly && !ownerView) || (k.godOnly && !godView) ? SKINS[0] : k;
 	};
 	// The solo player: the base fighter with the equipped skin's perks added
 	function humanFor(skin, name) {
@@ -1335,10 +1348,10 @@
 	const keys = {};
 	const pressed = {};
 	const CONTROLS = {
-		solo: [{ left: ["a", "arrowleft"], right: ["d", "arrowright"], jump: ["w", "arrowup"], kick: ["s", "arrowdown"], grab: [" ", "enter"] }],
+		solo: [{ left: ["a", "arrowleft"], right: ["d", "arrowright"], jump: ["w", "arrowup"], kick: ["s", "arrowdown"], grab: [" ", "enter"], block: ["e"] }],
 		duo: [
-			{ left: ["a"], right: ["d"], jump: ["w"], kick: ["s"], grab: [" "] },
-			{ left: ["arrowleft"], right: ["arrowright"], jump: ["arrowup"], kick: ["arrowdown"], grab: ["enter", "/", "shift"] },
+			{ left: ["a"], right: ["d"], jump: ["w"], kick: ["s"], grab: [" "], block: ["e"] },
+			{ left: ["arrowleft"], right: ["arrowright"], jump: ["arrowup"], kick: ["arrowdown"], grab: ["enter", "/", "shift"], block: ["."] },
 		],
 	};
 	const isDown = (list) => list.some((k) => keys[k]);
@@ -1395,6 +1408,11 @@
 	// Moving toward an enemy is how you hit: a fresh tap always punches (or swings), and holding the key
 	// keeps punching while someone is in reach.
 	function humanInput(f, c) {
+		f.blocking = isDown(c.block) && !f.heldBy && !f.ko;
+		if (f.blocking) { // guarding: no walking, lunging or attacking
+			f.move = 0;
+			return;
+		}
 		const dir = (isDown(c.right) ? 1 : 0) - (isDown(c.left) ? 1 : 0);
 		const tapR = wasPressed(c.right);
 		const tapL = wasPressed(c.left);
@@ -1499,7 +1517,7 @@
 		const ctl = CONTROLS[mode];
 		humans.forEach((h, i) => {
 			if (state === "fight" && !h.ko) humanInput(h, ctl[i]);
-			else h.move = 0;
+			else { h.move = 0; h.blocking = false; }
 		});
 		for (const k in pressed) delete pressed[k];
 		for (const e of enemies) enemyThink(e);
@@ -1823,6 +1841,15 @@
 	function drawFighter(f) {
 		const s = f.s;
 		const fc = f.facing;
+		if (f.blocking && !f.ko) { // the guard ring shows while E is held
+			ctx.save();
+			ctx.strokeStyle = "rgba(127, 227, 196, 0.8)";
+			ctx.lineWidth = 7 * s;
+			ctx.beginPath();
+			ctx.arc(f.torso.position.x, f.torso.position.y - 20 * s, 84 * s, 0, Math.PI * 2);
+			ctx.stroke();
+			ctx.restore();
+		}
 		const col = f.flash > 0 ? f.flashColor : f.color;
 		const dk = f.flash > 0 ? f.flashDark : f.dark;
 		ctx.lineCap = "round";
@@ -2352,10 +2379,10 @@
 	function renderShop() {
 		$("shop-coins").textContent = `${save.coins} coins`;
 		$("shop-weapons").replaceChildren(shopItem("weapon", null, "Fists", 0), ...WEAPON_IDS.map((id) => shopItem("weapon", id, WEAPONS[id].name, WEAPONS[id].price, WEAPONS[id].note)));
-		const visible = SKINS.filter((k) => !k.ownerOnly || ownerView);
+		const visible = SKINS.filter((k) => !k.ownerOnly || (ownerView && (!k.godOnly || godView)));
 		$("shop-skins").replaceChildren(...visible.map((k) => {
 			const extra = perkText(k.perk);
-			return shopItem("skin", k.id, k.name, k.price, k.ownerOnly ? "Owner only" + (extra ? " · " + extra : "") : k.perk);
+			return shopItem("skin", k.id, k.name, k.price, k.ownerOnly ? (k.godOnly ? "Youssef only" : "Owner only") + (extra ? " · " + extra : "") : k.perk);
 		}));
 	}
 
@@ -2385,6 +2412,7 @@
 		.then((r) => (r.ok ? r.json() : null))
 		.then((d) => {
 			ownerView = !!(d && d.owner);
+			godView = ownerView && String((d && d.name) || "").toLowerCase() === "youssef";
 			if (ownerView) renderShop();
 		})
 		.catch(() => {});
@@ -2392,6 +2420,9 @@
 	// For ROKI's automatic play test: a peek at the game, and a way to start any level
 	window.__wobbleBrawl = {
 		startAt: (n) => startLevel(Math.max(1, Math.floor(n) || 1)),
+		// Test hooks: land a hit on a team's fighter, or move its torso
+		hit: (team, dmg, nx) => { const f = fighters.find((x) => x.team === team); hurt(f, dmg, f.torso, nx, 0, 12, f.torso.position, false); return f.hp; },
+		place: (team, x) => { const f = fighters.find((y) => y.team === team); Body.setPosition(f.torso, { x, y: f.torso.position.y }); return true; },
 		roster: (n) => roster(n),
 		finish: () => { state = "clear"; stateTimer = 110; finishLevel(); },
 		setArena: (id) => applyArena(ARENAS.find((a) => a.id === id) || null),
@@ -2400,6 +2431,7 @@
 			fighters: fighters.map((f) => ({
 				name: f.name, team: f.team, hp: f.hp, ko: f.ko, abCool: f.abCool || 0, x: f.torso.position.x, y: f.torso.position.y, angle: f.torso.angle,
 				headX: f.head.position.x, headY: f.head.position.y, grounded: f.grounded, weapon: f.weapon ? f.weapon.type : null, holding: f.held ? f.held.foe.name : null, heldBy: f.heldBy ? f.heldBy.name : null, vx: vel(f.torso).x,
+				blocking: !!f.blocking, stun: f.stun, grace: f.grace || 0,
 			})),
 			weapons: weapons.map((w) => ({ type: w.type, held: !!w.holder, x: w.body.position.x, y: w.body.position.y })),
 		}),
