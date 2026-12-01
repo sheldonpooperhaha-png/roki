@@ -142,6 +142,7 @@
 			skin: typeof d.skin === "string" ? d.skin : "teal",
 			weapon: typeof d.weapon === "string" ? d.weapon : null,
 			dailyDone: typeof d.dailyDone === "string" ? d.dailyDone : "",
+			endlessBest: typeof d.endlessBest === "number" ? d.endlessBest : 0,
 		};
 		if (!s.skins.includes("teal")) s.skins.unshift("teal");
 		// Owner-only skins are never bought, so they're kept here; skinById hides them from non-owners
@@ -161,13 +162,15 @@
 		{ id: "heavy", name: "Heavy Air", gravity: 1.5 },
 		{ id: "wind", name: "Gusty Winds", wind: 0.09 },
 		{ id: "ice", name: "Icy Rooftop", friction: 0.03 },
+		{ id: "ring", name: "Ring-Out Rooftop", ringout: true },
 	];
+	let sideWalls = []; // the walls a Ring-Out rooftop takes away, put back on other levels
 	let arena = null; // the modifier on this level, or null
 	let windT = 0;
 	// Combo: hits in a row by the player; a longer chain pays more coins at the end of the level
 	let combo = 0, comboT = 0, bestCombo = 0, dropT = 0;
 	// Boss Rush: every level is a boss; Daily: one shared arena per day, with a bonus the first clear
-	let bossRush = false, dailyNow = false, levelDaily = false, dailyArena = null;
+	let bossRush = false, dailyNow = false, levelDaily = false, dailyArena = null, endless = false;
 	const dayKey = () => new Date().toISOString().slice(0, 10);
 	function landHit(at) {
 		combo++;
@@ -188,6 +191,14 @@
 		engine.gravity.y = a && a.gravity ? a.gravity : 0.85;
 		const floor = Composite.allBodies(world).find((b) => b.label === "floor");
 		if (floor) floor.friction = a && a.friction ? a.friction : 0.9;
+		// Ring-Out: no side walls, so a fighter knocked off the roof falls out
+		if (a && a.ringout && !sideWalls.length) {
+			sideWalls = Composite.allBodies(world).filter((b) => b.label === "wall" && (b.position.x < 0 || b.position.x > WORLD_W));
+			Composite.remove(world, sideWalls);
+		} else if (!(a && a.ringout) && sideWalls.length) {
+			Composite.add(world, sideWalls);
+			sideWalls = [];
+		}
 	}
 	const world = engine.world;
 	const wall = { isStatic: true, friction: 0.9, restitution: 0.1 };
@@ -1171,6 +1182,7 @@
 		earned += dailyBonus;
 		save.coins += earned;
 		save.best = Math.max(save.best, level);
+		if (endless) save.endlessBest = Math.max(save.endlessBest, level);
 		persist();
 		popups.push({ x: p.head.position.x, y: p.head.position.y - 60, text: `+${earned} coins`, size: 30, life: 90, max: 90, color: "#ffd23f" });
 		setTimeout(sfx.coin, 300);
@@ -1189,13 +1201,16 @@
 		if (shopBack === "menu") toMenu();
 	}
 
-	$("play").addEventListener("click", () => { audio(); bossRush = false; startLevel(1); });
+	$("play").addEventListener("click", () => { audio(); bossRush = false; endless = false; startLevel(1); });
+	// Endless: waves keep coming with no shop in between, and the best wave is saved
+	$("endless").addEventListener("click", () => { audio(); bossRush = false; endless = true; startLevel(1); });
 	// Boss Rush starts at level 5, where the first boss waits
-	$("rush").addEventListener("click", () => { audio(); bossRush = true; startLevel(5); });
+	$("rush").addEventListener("click", () => { audio(); bossRush = true; endless = false; startLevel(5); });
 	// Daily: the same arena for everyone today, and a bonus the first time it's cleared
 	$("daily").addEventListener("click", () => {
 		audio();
 		bossRush = false;
+		endless = false;
 		let h = 0;
 		for (const ch of dayKey()) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
 		dailyArena = ARENAS[h % ARENAS.length];
@@ -1393,6 +1408,8 @@
 
 		// Combo fades if you stop hitting; a weapon drops on the roof every 15 seconds
 		if (state === "fight" && comboT > 0 && --comboT === 0) combo = 0;
+		// A fighter that falls well below the roof is out
+		if (state === "fight") for (const f of fighters) if (!f.ko && f.head.position.y > FLOOR_Y + 350) knockOut(f, 0, -1);
 		if (state === "fight" && mode === "solo" && ++dropT % 900 === 0) {
 			spawnWeapon(pick(WEAPON_IDS), rand(360, WORLD_W - 360));
 			popups.push({ x: WORLD_W / 2, y: 200, text: "Weapon drop!", size: 26, life: 60, max: 60, color: "#ffffff" });
@@ -1443,8 +1460,12 @@
 			}
 		} else if (state === "clear") {
 			if (--stateTimer === 0) {
-				state = "result";
-				show("cleared");
+				if (endless) {
+					startLevel(level + 1); // Endless: the next wave starts straight away
+				} else {
+					state = "result";
+					show("cleared");
+				}
 			}
 		} else if (state === "over") {
 			if (--stateTimer === 0) {
@@ -2266,7 +2287,8 @@
 	window.__wobbleBrawl = {
 		startAt: (n) => startLevel(Math.max(1, Math.floor(n) || 1)),
 		roster: (n) => roster(n),
-		finish: () => finishLevel(),
+		finish: () => { state = "clear"; stateTimer = 110; finishLevel(); },
+		setArena: (id) => applyArena(ARENAS.find((a) => a.id === id) || null),
 		peek: () => ({
 			state, mode, level, round, score: [...score], coins: save.coins, skin: save.skin, weapon: save.weapon, view, arena: arena ? arena.id : null, gravity: engine.gravity.y,
 			fighters: fighters.map((f) => ({
