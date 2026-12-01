@@ -7,7 +7,7 @@
 	const { Engine, Bodies, Body, Composite, Constraint, Events } = window.Matter;
 
 	/* ---------- Basics ---------- */
-	const WORLD_W = 1400;
+	const WORLD_W = 2800; // a 2x wider roof; the camera follows the fighters
 	const FLOOR_Y = 700;
 	const STEP = 1000 / 60;
 	const TAU = Math.PI * 2;
@@ -863,9 +863,46 @@
 		if (humans.includes(A) && !humans.includes(V) && dmg >= 6) landHit(at);
 	}
 
+	// Special abilities: Q uses your fighter's ability, then it recharges. Each skin and enemy has one.
+	const ABILITIES = [
+		{ id: "dash", name: "Dash", cool: 300 },
+		{ id: "slam", name: "Slam", cool: 420 },
+		{ id: "heal", name: "Heal", cool: 480 },
+		{ id: "shield", name: "Shield", cool: 420 },
+		{ id: "shock", name: "Shockwave", cool: 540 },
+	];
+	const abilityFor = (id) => {
+		let h = 0;
+		for (const ch of String(id)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+		return ABILITIES[h % ABILITIES.length];
+	};
+	function useAbility(f) {
+		if (f.ko || f.abCool > 0) return;
+		const a = abilityFor(f.t.id || f.t.kind || f.t.name);
+		f.abCool = a.cool;
+		const foes = (r) => (f.team === "enemy" ? humans : enemies).filter((e) => !e.ko && Math.hypot(e.head.position.x - f.head.position.x, e.head.position.y - f.head.position.y) < r);
+		// Knock the nearby foes away from you and stun them
+		const burst = (list, s, lift) => {
+			for (const e of list) {
+				const dir = Math.sign(e.head.position.x - f.head.position.x) || 1;
+				for (const b of e.bodies) addVel(b, dir * s, -lift);
+				e.stun = Math.max(e.stun, 40);
+			}
+		};
+		if (a.id === "dash") for (const b of f.bodies) addVel(b, f.facing * 15, -1);
+		if (a.id === "slam") {
+			for (const b of f.bodies) addVel(b, 0, 14);
+			burst(foes(260), 9, 5);
+		}
+		if (a.id === "heal") f.hp = Math.min(f.maxHp, f.hp + 35);
+		if (a.id === "shield") f.shieldT = 150;
+		if (a.id === "shock") burst(foes(380), 12, 8);
+		popups.push({ x: f.head.position.x, y: f.head.position.y - 70, text: a.name + "!", size: 24, life: 50, max: 50, color: "#7fe3ff" });
+	}
+
 	function hurt(V, dmg, part, nx, ny, push, at, head) {
 		if (V.ko) return;
-		dmg = Math.max(1, Math.round(dmg));
+		dmg = Math.max(1, Math.round(dmg * (V.shieldT > 0 ? 0.4 : 1))); // a shield takes 60% off
 		V.hp = Math.max(0, V.hp - dmg);
 		V.flash = 6;
 		V.hurt = 30;
@@ -1050,6 +1087,7 @@
 		const up = n - 1;
 		return {
 			...t,
+			kind: type,
 			hp: Math.round(t.hp * (1 + up * 0.06)),
 			power: t.power * (1 + Math.min(up, 20) * 0.035),
 			aggro: Math.min(0.85, t.aggro * (1 + up * 0.05)),
@@ -1100,7 +1138,7 @@
 		humans = [p];
 		const list = demo ? ["brawler"] : roster(n);
 		enemies = list.map((type, i) => {
-			const e = makeFighter(enemyFor(type, n), Math.min(1320, 1080 + i * 115), "enemy", -1);
+			const e = makeFighter(enemyFor(type, n), Math.min(WORLD_W - 200, 1500 + i * 120), "enemy", -1);
 			if (!demo && n >= 3 && type !== "zippy" && Math.random() < Math.min(0.6, 0.15 + n * 0.04)) {
 				e.equip = pick(WEAPON_IDS);
 				e.equipT = 22 + i * 3;
@@ -1279,6 +1317,7 @@
 			pause(true);
 			return;
 		}
+		if (k === "q" && state === "fight" && humans[0]) useAbility(humans[0]);
 		if (k === "m") {
 			muted = !muted;
 			store.set("wobble-brawl:muted", muted ? "1" : "0");
@@ -1359,6 +1398,7 @@
 			else e.move = Math.random() < 0.3 ? Math.sign(dx) * 0.5 : 0;
 			if (dist < reach * 0.9 && Math.random() < t.aggro + 0.15) ai.want = !e.weapon && Math.random() < t.kick ? "kick" : "attack";
 			if (!e.weapon && !e.held && dist < reach && Math.random() < 0.12 + t.aggro * 0.1) ai.want = "grab";
+			if (!(e.abCool > 0) && Math.random() < 0.006) useAbility(e);
 			if (e.heldBy && Math.random() < 0.5) e.heldBy.held.t -= 10;
 			if (e.weapon && dist > 380 && Math.random() < 0.05) grab(e); // throw it
 			if (e.grounded && dist > reach * 1.6 && Math.random() < (t.jumpy ? 0.25 : 0.06)) jump(e);
@@ -1406,6 +1446,8 @@
 		for (const e of enemies) enemyThink(e);
 		for (const f of fighters) control(f);
 
+		// Ability cooldowns and shields wear off
+		if (state === "fight") for (const f of fighters) { if (f.abCool > 0) f.abCool--; if (f.shieldT > 0) f.shieldT--; }
 		// Combo fades if you stop hitting; a weapon drops on the roof every 15 seconds
 		if (state === "fight" && comboT > 0 && --comboT === 0) combo = 0;
 		// A fighter that falls well below the roof is out
@@ -2292,7 +2334,7 @@
 		peek: () => ({
 			state, mode, level, round, score: [...score], coins: save.coins, skin: save.skin, weapon: save.weapon, view, arena: arena ? arena.id : null, gravity: engine.gravity.y,
 			fighters: fighters.map((f) => ({
-				name: f.name, team: f.team, hp: f.hp, ko: f.ko, x: f.torso.position.x, y: f.torso.position.y, angle: f.torso.angle,
+				name: f.name, team: f.team, hp: f.hp, ko: f.ko, abCool: f.abCool || 0, x: f.torso.position.x, y: f.torso.position.y, angle: f.torso.angle,
 				headX: f.head.position.x, headY: f.head.position.y, grounded: f.grounded, weapon: f.weapon ? f.weapon.type : null, holding: f.held ? f.held.foe.name : null, heldBy: f.heldBy ? f.heldBy.name : null, vx: vel(f.torso).x,
 			})),
 			weapons: weapons.map((w) => ({ type: w.type, held: !!w.holder, x: w.body.position.x, y: w.body.position.y })),
