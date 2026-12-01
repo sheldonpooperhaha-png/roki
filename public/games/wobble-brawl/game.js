@@ -1041,7 +1041,7 @@
 		const fixed = { 1: ["brawler"], 2: ["zippy"], 3: ["bruiser"], 4: ["brawler", "zippy"], 5: ["boss"] };
 		if (fixed[n]) return fixed[n];
 		if (n % 5 === 0) return n >= 15 ? ["boss", pick(enemyPool(n)), pick(enemyPool(n))] : ["boss", pick(enemyPool(n))];
-		const count = Math.min(3, 1 + Math.floor((n - 2) / 4));
+		const count = Math.min(5, 1 + Math.floor((n - 2) / 3));
 		return Array.from({ length: count }, () => pick(enemyPool(n)));
 	}
 
