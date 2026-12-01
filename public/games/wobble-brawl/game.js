@@ -121,6 +121,7 @@
 		shade: { name: "Shade", scale: 0.9, hp: 80, power: 1, speed: 4.4, punchCool: 13, aggro: 0.5, miss: 28, think: 7, kick: 0.3, color: "#3a2f5c", dark: "#1d1734", look: "hood", hat: "#a78bfa", ability: "shock" },
 		warlock: { name: "Warlock", scale: 1.05, hp: 120, power: 0.95, speed: 3.2, punchCool: 18, aggro: 0.4, miss: 26, think: 10, kick: 0.3, color: "#7bff9e", dark: "#2ea35c", look: "horns", hat: "#2b1d4d", ability: "rage" },
 		stormking: { name: "Storm King", scale: 1.7, hp: 360, power: 1.6, speed: 2.8, punchCool: 22, aggro: 0.45, miss: 18, think: 10, kick: 0.35, heavy: 1.6, color: "#4d7cff", dark: "#1d3fb3", look: "crown", hat: "#ffe14d", ability: "shock" },
+		mirror: { name: "Mirror", scale: 1.25, hp: 600, power: 1.8, speed: 3.4, punchCool: 18, aggro: 0.5, miss: 14, think: 6, kick: 0.3, heavy: 1.3, color: "#e0e0ff", dark: "#6b6bb0", look: "brows", hat: "#ffffff", ability: "shock" },
 		titan: { name: "Titan", scale: 2, hp: 520, power: 1.8, speed: 2.2, punchCool: 30, aggro: 0.35, miss: 16, think: 14, kick: 0.3, heavy: 2.4, color: "#c9a06b", dark: "#7a5a33", look: "rocks", hat: "#8a7358", ability: "slam" },
 	};
 
@@ -887,9 +888,28 @@
 		for (const ch of String(id)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
 		return ABILITIES[h % ABILITIES.length];
 	};
-	function useAbility(f) {
+	// The Mirror watches what you do and copies it back a moment later
+	let mirrorTick = 0;
+	let mirrorQueue = [];
+	function mirrorCopy(act, ability) {
+		if (!humans[0] || !enemies.some((e) => e.kind === "mirror" && !e.ko)) return;
+		mirrorQueue.push({ at: mirrorTick + 36, act, ability });
+	}
+	function runMirror() {
+		mirrorTick++;
+		while (mirrorQueue.length && mirrorQueue[0].at <= mirrorTick) {
+			const m = mirrorQueue.shift();
+			const boss = enemies.find((e) => e.kind === "mirror" && !e.ko);
+			if (!boss || !humans[0] || humans[0].ko) continue;
+			if (m.act === "ability") useAbility(boss, m.ability);
+			else if (m.act === "lunge") lunge(boss, Math.sign(humans[0].head.position.x - boss.head.position.x) || 1);
+			else boss.ai.want = m.act; // "kick" or "grab"
+		}
+	}
+
+	function useAbility(f, forced) {
 		if (f.ko || f.abCool > 0) return;
-		const a = abilityFor(f.t.ability || f.t.id || f.t.kind || f.t.name);
+		const a = forced || abilityFor(f.t.ability || f.t.id || f.t.kind || f.t.name);
 		f.abCool = a.cool;
 		const foes = (r) => (f.team === "enemy" ? humans : enemies).filter((e) => !e.ko && Math.hypot(e.head.position.x - f.head.position.x, e.head.position.y - f.head.position.y) < r);
 		// Knock the nearby foes away from you and stun them
@@ -1086,6 +1106,7 @@
 	function bossFor(n) {
 		const pool = ["boss"];
 		if (n >= 20) pool.push("stormking");
+		if (n >= 25) pool.push("mirror");
 		if (n >= 35) pool.push("titan");
 		return pick(pool);
 	}
@@ -1138,6 +1159,8 @@
 	function clearArena() {
 		applyArena(null);
 		combo = comboT = bestCombo = dropT = 0;
+		mirrorQueue = [];
+		mirrorTick = 0;
 		for (const f of fighters) release(f);
 		for (const w of [...weapons]) removeWeapon(w);
 		for (const f of fighters) removeFighter(f);
@@ -1172,6 +1195,8 @@
 			}
 			return e;
 		});
+		// The Mirror takes on your look, so it looks like your clone
+		for (const e of enemies) if (e.kind === "mirror") { e.color = p.color; e.dark = p.dark; e.look = p.look; e.hat = p.hat; }
 		fighters = [...humans, ...enemies];
 		if (!demo) {
 			if (n === 1) spawnWeapon("bat", 640);
@@ -1344,6 +1369,13 @@
 			pause(true);
 			return;
 		}
+		// Record your moves for the Mirror to copy
+		if (state === "fight" && humans[0] && !e.repeat) {
+			if (k === "s") mirrorCopy("kick");
+			if (k === " ") mirrorCopy("grab");
+			if (k === "a" || k === "d") mirrorCopy("lunge");
+			if (k === "q") mirrorCopy("ability", abilityFor(humans[0].t.ability || humans[0].t.id || humans[0].t.kind || humans[0].t.name));
+		}
 		if (k === "q" && state === "fight" && humans[0]) useAbility(humans[0]);
 		if (k === "m") {
 			muted = !muted;
@@ -1473,7 +1505,8 @@
 		for (const e of enemies) enemyThink(e);
 		for (const f of fighters) control(f);
 
-		// Ability cooldowns and shields wear off
+		// The Mirror copies your moves; ability cooldowns and shields wear off
+		if (state === "fight") runMirror();
 		if (state === "fight") for (const f of fighters) {
 			if (f.abCool > 0) f.abCool--;
 			if (f.shieldT > 0) f.shieldT--;
