@@ -82,7 +82,7 @@
 		{ id: "owner_boss", name: "Owner Boss", price: 0, ownerOnly: true, color: "#ff2d55", dark: "#8c0a24", look: "crown", scale: 1.55, perk: { hp: 380, power: 1.5, speed: 0.2 } },
 		{ id: "owner_gojo", name: "Gojo", price: 0, ownerOnly: true, color: "#8fd3ff", dark: "#3a7fbf", look: "spiky", hat: "#f2f2f8" },
 		{ id: "owner_sukuna", name: "Sukuna", price: 0, ownerOnly: true, color: "#d7262e", dark: "#7a0f0f", look: "tattoos", hat: "#1b1d2e" },
-		{ id: "owner_god", name: "GOD", price: 0, ownerOnly: true, godOnly: true, color: "#fff3b0", dark: "#c99a06", look: "crown", hat: "#ffffff", scale: 1.4, perk: { hp: 480, power: 1.8, speed: 0.25 } },
+		{ id: "owner_god", name: "GOD", price: 0, ownerOnly: true, godOnly: true, orb: true, color: "#fff3b0", dark: "#c99a06", look: "plain", perk: { hp: 780, power: 1.5, speed: -0.043, knock: 1.6, regen: 2 } },
 	];
 	// Skin perks apply in solo levels only, so duels stay even
 	const perkText = (perk) => {
@@ -94,6 +94,8 @@
 		if (perk.power) parts.push(`${sign(perk.power)}${Math.abs(pct(perk.power))}% punch`);
 		if (perk.speed) parts.push(`${sign(perk.speed)}${Math.abs(pct(perk.speed))}% speed`);
 		if (perk.coins) parts.push(`+${pct(perk.coins)}% coins`);
+		if (perk.knock) parts.push(`+${pct(perk.knock - 1)}% knockback`);
+		if (perk.regen) parts.push(`+${perk.regen} HP regen/sec`);
 		return parts.join(", ");
 	};
 	const P2_SKIN = { color: "#ff7a45", dark: "#c4501f", look: "cap", hat: "#1b1d2e" };
@@ -869,7 +871,7 @@
 		const head = py.kind === "head";
 		const part = head ? 1.7 : py.kind === "torso" ? 1 : 0.55;
 		const dmg = Math.min(60, (rv - 4) * 0.9 * part * A.power * mult);
-		const knock = trick && trick.knock ? trick.knock : 1;
+		const knock = (trick && trick.knock ? trick.knock : 1) * (A.t && A.t.perk && A.t.perk.knock ? A.t.perk.knock : 1);
 		hurt(V, dmg, y, rx / rv, ry / rv, (8 + rv * 0.7) * A.power * Math.min(1.6, mult) * knock, at, head);
 		if (trick && trick.stun) V.stun = Math.max(V.stun, Math.min(humans.includes(V) ? 22 : 46, trick.stun));
 		if (humans.includes(A) && !humans.includes(V) && dmg >= 6) landHit(at);
@@ -941,6 +943,29 @@
 			f.rageT = 240;
 		}
 		popups.push({ x: f.head.position.x, y: f.head.position.y - 70, text: a.name + "!", size: 24, life: 50, max: 50, color: "#7fe3ff" });
+	}
+
+	// The GOD skin's orb (K): a ball of energy that flies straight and knocks back the first fighter it hits
+	function fireOrb(f) {
+		if (f.orbCool > 0 || f.ko || !f.t || !f.t.orb) return;
+		f.orbCool = 100;
+		const x = f.torso.position.x + f.facing * 90 * f.s;
+		const y = f.head.position.y;
+		orbs.push({ x, y, vx: f.facing * 16, life: 120, owner: f });
+		popups.push({ x, y: y - 40, text: "ORB!", size: 22, life: 40, max: 40, color: "#7fe3ff" });
+	}
+	function updateOrbs() {
+		for (const o of orbs) {
+			o.x += o.vx;
+			o.life--;
+			for (const e of fighters) {
+				if (o.life <= 0 || e === o.owner || e.ko) continue;
+				if (Math.hypot(e.torso.position.x - o.x, e.torso.position.y - o.y) > 60 * e.s + 26) continue;
+				o.life = 0;
+				hurt(e, Math.round(12 * o.owner.power), e.torso, Math.sign(o.vx), -0.3, 46 * o.owner.power, { x: o.x, y: o.y }, false);
+			}
+		}
+		for (let i = orbs.length - 1; i >= 0; i--) if (orbs[i].life <= 0) orbs.splice(i, 1);
 	}
 
 	function hurt(V, dmg, part, nx, ny, push, at, head) {
@@ -1169,7 +1194,9 @@
 		return { ...HUMAN, ...skin, name, hp: HUMAN.hp + (k.hp || 0), power: HUMAN.power * (1 + (k.power || 0)), speed: HUMAN.speed * (1 + (k.speed || 0)) };
 	}
 
+	const orbs = [];
 	function clearArena() {
+		orbs.length = 0;
 		applyArena(null);
 		combo = comboT = bestCombo = dropT = 0;
 		mirrorQueue = [];
@@ -1390,6 +1417,7 @@
 			if (k === "q") mirrorCopy("ability", abilityFor(humans[0].t.ability || humans[0].t.id || humans[0].t.kind || humans[0].t.name));
 		}
 		if (k === "q" && state === "fight" && humans[0]) useAbility(humans[0]);
+		if (k === "k" && state === "fight" && humans[0] && !e.repeat) fireOrb(humans[0]);
 		if (k === "m") {
 			muted = !muted;
 			store.set("wobble-brawl:muted", muted ? "1" : "0");
@@ -1525,6 +1553,14 @@
 
 		// The Mirror copies your moves; ability cooldowns and shields wear off
 		if (state === "fight") runMirror();
+		if (state === "fight") updateOrbs();
+		if (state === "fight") for (const f of fighters) {
+			if (f.orbCool > 0) f.orbCool--;
+			if (f.t && f.t.perk && f.t.perk.regen && !f.ko) {
+				f.regenT = (f.regenT || 0) + 1;
+				if (f.regenT >= 60) { f.regenT = 0; f.hp = Math.min(f.maxHp, f.hp + f.t.perk.regen); }
+			}
+		}
 		if (state === "fight") for (const f of fighters) {
 			if (f.abCool > 0) f.abCool--;
 			if (f.shieldT > 0) f.shieldT--;
@@ -2227,6 +2263,16 @@
 		for (const f of fighters) if (f.ko) drawFighter(f);
 		for (const f of fighters) if (!f.ko && !humans.includes(f)) drawFighter(f);
 		for (const f of humans) if (!f.ko) drawFighter(f);
+		for (const o of orbs) {
+			const g = ctx.createRadialGradient(o.x, o.y, 2, o.x, o.y, 26);
+			g.addColorStop(0, "#ffffff");
+			g.addColorStop(0.4, "#7fe3ff");
+			g.addColorStop(1, "rgba(127, 227, 255, 0)");
+			ctx.fillStyle = g;
+			ctx.beginPath();
+			ctx.arc(o.x, o.y, 26, 0, Math.PI * 2);
+			ctx.fill();
+		}
 		for (const p of particles) {
 			ctx.globalAlpha = clamp(p.life / p.max, 0, 1);
 			dot(p, p.size, p.color);
@@ -2427,11 +2473,11 @@
 		finish: () => { state = "clear"; stateTimer = 110; finishLevel(); },
 		setArena: (id) => applyArena(ARENAS.find((a) => a.id === id) || null),
 		peek: () => ({
-			state, mode, level, round, score: [...score], coins: save.coins, skin: save.skin, weapon: save.weapon, view, arena: arena ? arena.id : null, gravity: engine.gravity.y,
+			state, mode, level, round, score: [...score], coins: save.coins, skin: save.skin, weapon: save.weapon, view, arena: arena ? arena.id : null, orbs: orbs.length, gravity: engine.gravity.y,
 			fighters: fighters.map((f) => ({
 				name: f.name, team: f.team, hp: f.hp, ko: f.ko, abCool: f.abCool || 0, x: f.torso.position.x, y: f.torso.position.y, angle: f.torso.angle,
 				headX: f.head.position.x, headY: f.head.position.y, grounded: f.grounded, weapon: f.weapon ? f.weapon.type : null, holding: f.held ? f.held.foe.name : null, heldBy: f.heldBy ? f.heldBy.name : null, vx: vel(f.torso).x,
-				blocking: !!f.blocking, stun: f.stun, grace: f.grace || 0,
+				blocking: !!f.blocking, stun: f.stun, grace: f.grace || 0, maxHp: f.maxHp, power: f.power, speed: f.speed,
 			})),
 			weapons: weapons.map((w) => ({ type: w.type, held: !!w.holder, x: w.body.position.x, y: w.body.position.y })),
 		}),
