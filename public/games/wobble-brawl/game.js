@@ -60,6 +60,7 @@
 		plank: { name: "Plank", price: 60, mult: 1.3, cool: 22, len: 110, grip: 14, shape: [{ d0: 0, d1: 110, w: 14, dens: 0.0014 }] },
 		sword: { name: "Toy Sword", price: 100, mult: 1.5, cool: 16, len: 92, grip: 10, shape: [{ d0: 0, d1: 92, w: 11, dens: 0.0016 }] },
 		pan: { name: "Frying Pan", price: 140, mult: 1.7, cool: 22, len: 78, grip: 10, shape: [{ d0: 0, d1: 42, w: 9, dens: 0.0015 }, { d: 58, r: 20, dens: 0.0022 }] },
+		godblade: { name: "Growing Blade", price: 0, fusedOnly: true, mult: 1.9, cool: 14, len: 136, grip: 12, shape: [{ d0: 0, d1: 136, w: 14, dens: 0.0018 }] },
 		hammer: { name: "Hammer", price: 200, mult: 2, cool: 28, len: 77, grip: 10, shape: [{ d0: 0, d1: 60, w: 10, dens: 0.0015 }, { d0: 55, d1: 77, w: 36, dens: 0.0026 }] },
 		whip: { name: "Noodle Whip", price: 120, mult: 1.25, cool: 14, len: 128, grip: 10, note: "Longest reach", shape: [{ d0: 0, d1: 128, w: 8, dens: 0.0012 }] },
 		lolly: { name: "Lollipop", price: 240, mult: 1.6, cool: 26, len: 70, grip: 10, knock: 1.9, note: "Big knockback", shape: [{ d0: 0, d1: 46, w: 8, dens: 0.0012 }, { d: 62, r: 20, dens: 0.0022 }] },
@@ -67,7 +68,7 @@
 		shovel: { name: "Shovel", price: 470, mult: 2.1, cool: 34, len: 96, grip: 12, note: "Heavy hits, slow swing", shape: [{ d0: 0, d1: 52, w: 9, dens: 0.0014 }, { d0: 48, d1: 96, w: 28, dens: 0.0024 }] },
 		fish: { name: "Flop Fish", price: 600, mult: 1.25, cool: 9, len: 84, grip: 12, note: "Super fast swings", shape: [{ d0: 0, d1: 84, w: 16, dens: 0.0014 }] },
 	};
-	const WEAPON_IDS = Object.keys(WEAPONS);
+	const WEAPON_IDS = Object.keys(WEAPONS).filter((id) => !WEAPONS[id].fusedOnly);
 	const SKINS = [
 		{ id: "teal", name: "Classic", price: 0, color: "#2de0c0", dark: "#13a38b", look: "band", band: "#ffffff" },
 		{ id: "lime", name: "Lime", price: 50, color: "#9be15d", dark: "#5fa52e", look: "cap", hat: "#2f6fe0" },
@@ -82,7 +83,7 @@
 		{ id: "owner_boss", name: "Owner Boss", price: 0, ownerOnly: true, color: "#ff2d55", dark: "#8c0a24", look: "crown", scale: 1.55, perk: { hp: 380, power: 1.5, speed: 0.2 } },
 		{ id: "owner_gojo", name: "Gojo", price: 0, ownerOnly: true, color: "#8fd3ff", dark: "#3a7fbf", look: "spiky", hat: "#f2f2f8" },
 		{ id: "owner_sukuna", name: "Sukuna", price: 0, ownerOnly: true, color: "#d7262e", dark: "#7a0f0f", look: "tattoos", hat: "#1b1d2e" },
-		{ id: "owner_god", name: "GOD", price: 0, ownerOnly: true, godOnly: true, orb: true, color: "#fff3b0", dark: "#c99a06", look: "plain", perk: { hp: 780, power: 1.5, speed: -0.043, knock: 1.6, regen: 2 } },
+		{ id: "owner_god", name: "GOD", price: 0, ownerOnly: true, godOnly: true, orb: true, fused: true, color: "#fff3b0", dark: "#c99a06", look: "plain", perk: { hp: 780, power: 1.5, speed: -0.043, knock: 1.6, regen: 2 } },
 	];
 	// Skin perks apply in solo levels only, so duels stay even
 	const perkText = (perk) => {
@@ -351,6 +352,7 @@
 	function drop(f, throwIt) {
 		const w = f.weapon;
 		if (!w) return;
+		if (w.fused && !f.switching) return; // fused to the hand: only U changes it
 		if (w.joint) Composite.remove(world, w.joint);
 		w.joint = null;
 		w.holder = null;
@@ -388,6 +390,22 @@
 			}
 		}
 		return best;
+	}
+
+	// GOD's U key: the hammer and the blade trade places in his hand; the blade grows out of his arm and hits harder, faster
+	function switchFused(f) {
+		if (!f.t || !f.t.fused || f.ko || f.equipT > 0) return;
+		const old = f.weapon;
+		const form = old && old.type === "godblade" ? "hammer" : "godblade";
+		f.switching = true;
+		if (old) removeWeapon(old);
+		f.switching = false;
+		const hand = along(f.arms[0].l, 16 * f.s);
+		const w = makeWeapon(form, hand.x, hand.y, 0);
+		attach(f, w);
+		w.fused = true;
+		burst(hand.x, hand.y, 22, "#ffd23f", f.facing, -0.5);
+		popups.push({ x: hand.x, y: hand.y - 40, text: form === "godblade" ? "BLADE!" : "HAMMER!", size: 26, life: 50, max: 50, color: "#ffd23f" });
 	}
 
 	function removeWeapon(w) {
@@ -624,6 +642,7 @@
 		if (f.equip && f.equipT > 0 && --f.equipT === 0 && !f.ko && !f.weapon) {
 			const hand = along(f.arms[0].l, 16 * f.s);
 			attach(f, makeWeapon(f.equip, hand.x, hand.y, 0));
+			if (f.t && f.t.fused && f.weapon) f.weapon.fused = true;
 		}
 
 		for (const a of f.arms) if (a.t > 0) a.t--;
@@ -1221,8 +1240,8 @@
 		mode = "solo";
 		level = n;
 		const p = makeFighter(humanFor(skinById(save.skin), "You"), 300, "p1", 1);
-		if (!demo && save.weapon) {
-			p.equip = save.weapon;
+		if (!demo && (save.weapon || (p.t && p.t.fused))) {
+			p.equip = p.t && p.t.fused ? "hammer" : save.weapon; // GOD's hammer is fused to his hand
 			p.equipT = 20;
 		}
 		humans = [p];
@@ -1418,6 +1437,7 @@
 		}
 		if (k === "q" && state === "fight" && humans[0]) useAbility(humans[0]);
 		if (k === "k" && state === "fight" && humans[0] && !e.repeat) fireOrb(humans[0]);
+		if (k === "u" && state === "fight" && humans[0] && !e.repeat) switchFused(humans[0]);
 		if (k === "m") {
 			muted = !muted;
 			store.set("wobble-brawl:muted", muted ? "1" : "0");
@@ -1818,6 +1838,8 @@
 			dots.push([Q(2), 6, "#a86f3a"]);
 		} else if (type === "plank") {
 			segs.push([Q(4), Q(106), 14, "#b07a45"]);
+		} else if (type === "godblade") {
+			segs.push([Q(3), Q(24), 9, "#5b4a8b"], [Q(27, -16), Q(27, 16), 7, "#ff5ec8"], [Q(32), Q(132), 14, "#ffffff"]);
 		} else if (type === "sword") {
 			segs.push([Q(3), Q(18), 7, "#5b4a8b"], [Q(21, -13), Q(21, 13), 6, "#ffd23f"], [Q(26), Q(86), 11, "#dbe9ff"]);
 		} else if (type === "pan") {
