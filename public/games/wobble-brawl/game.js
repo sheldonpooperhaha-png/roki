@@ -115,6 +115,13 @@
 		punk: { name: "Punk", scale: 1, hp: 100, power: 1.05, speed: 4.1, punchCool: 17, aggro: 0.55, miss: 26, think: 9, kick: 0.4, color: "#ff5ec8", dark: "#b4278a", look: "mohawk", hat: "#2b2f4a" },
 		dj: { name: "DJ", scale: 0.98, hp: 110, power: 0.95, speed: 3.6, punchCool: 18, aggro: 0.4, miss: 24, think: 10, kick: 0.3, color: "#3dd6a8", dark: "#1e8f70", look: "phones", hat: "#1b1d2e" },
 		golem: { name: "Golem", scale: 1.35, hp: 240, power: 1.35, speed: 2.2, punchCool: 30, aggro: 0.22, miss: 20, think: 16, kick: 0.2, heavy: 1.6, color: "#b59a7a", dark: "#7a6146", look: "rocks", hat: "#8a7358" },
+		frost: { name: "Frost", scale: 0.95, hp: 90, power: 0.9, speed: 3.8, punchCool: 16, aggro: 0.45, miss: 30, think: 9, kick: 0.3, color: "#a8ecff", dark: "#4fb3d6", look: "hood", hat: "#e6fbff", ability: "freeze" },
+		sparky: { name: "Sparky", scale: 0.85, hp: 65, power: 0.8, speed: 5, punchCool: 12, aggro: 0.55, miss: 36, think: 6, kick: 0.2, jumpy: true, color: "#fff06b", dark: "#c7a800", look: "antennae", hat: "#ff7a00", ability: "leap" },
+		sumo: { name: "Sumo", scale: 1.4, hp: 230, power: 1.25, speed: 2, punchCool: 32, aggro: 0.25, miss: 18, think: 16, kick: 0.25, heavy: 1.9, color: "#ffb3c7", dark: "#c9557a", look: "plain", ability: "pull" },
+		shade: { name: "Shade", scale: 0.9, hp: 80, power: 1, speed: 4.4, punchCool: 13, aggro: 0.5, miss: 28, think: 7, kick: 0.3, color: "#3a2f5c", dark: "#1d1734", look: "hood", hat: "#a78bfa", ability: "shock" },
+		warlock: { name: "Warlock", scale: 1.05, hp: 120, power: 0.95, speed: 3.2, punchCool: 18, aggro: 0.4, miss: 26, think: 10, kick: 0.3, color: "#7bff9e", dark: "#2ea35c", look: "horns", hat: "#2b1d4d", ability: "rage" },
+		stormking: { name: "Storm King", scale: 1.7, hp: 360, power: 1.6, speed: 2.8, punchCool: 22, aggro: 0.45, miss: 18, think: 10, kick: 0.35, heavy: 1.6, color: "#4d7cff", dark: "#1d3fb3", look: "crown", hat: "#ffe14d", ability: "shock" },
+		titan: { name: "Titan", scale: 2, hp: 520, power: 1.8, speed: 2.2, punchCool: 30, aggro: 0.35, miss: 16, think: 14, kick: 0.3, heavy: 2.4, color: "#c9a06b", dark: "#7a5a33", look: "rocks", hat: "#8a7358", ability: "slam" },
 	};
 
 	// Play as any enemy: its look and stats, for a very expensive price
@@ -122,7 +129,7 @@
 		const t = TYPES[id];
 		SKINS.push({
 			id: "as_" + id, name: t.name, price: Math.round(800 + t.hp * 4 + t.power * 200),
-			color: t.color, dark: t.dark, look: t.look, hat: t.hat, scale: t.scale,
+			color: t.color, dark: t.dark, look: t.look, hat: t.hat, scale: t.scale, ability: t.ability,
 			perk: { hp: t.hp - HUMAN.hp, power: t.power / HUMAN.power - 1, speed: t.speed / HUMAN.speed - 1 },
 		});
 	}
@@ -870,6 +877,10 @@
 		{ id: "heal", name: "Heal", cool: 480 },
 		{ id: "shield", name: "Shield", cool: 420 },
 		{ id: "shock", name: "Shockwave", cool: 540 },
+		{ id: "pull", name: "Pull", cool: 400 },
+		{ id: "freeze", name: "Freeze", cool: 480 },
+		{ id: "rage", name: "Rage", cool: 540 },
+		{ id: "leap", name: "Leap", cool: 360 },
 	];
 	const abilityFor = (id) => {
 		let h = 0;
@@ -878,7 +889,7 @@
 	};
 	function useAbility(f) {
 		if (f.ko || f.abCool > 0) return;
-		const a = abilityFor(f.t.id || f.t.kind || f.t.name);
+		const a = abilityFor(f.t.ability || f.t.id || f.t.kind || f.t.name);
 		f.abCool = a.cool;
 		const foes = (r) => (f.team === "enemy" ? humans : enemies).filter((e) => !e.ko && Math.hypot(e.head.position.x - f.head.position.x, e.head.position.y - f.head.position.y) < r);
 		// Knock the nearby foes away from you and stun them
@@ -897,6 +908,14 @@
 		if (a.id === "heal") f.hp = Math.min(f.maxHp, f.hp + 35);
 		if (a.id === "shield") f.shieldT = 150;
 		if (a.id === "shock") burst(foes(380), 12, 8);
+		if (a.id === "pull") burst(foes(420), -10, 0); // yank nearby foes in toward you
+		if (a.id === "freeze") for (const e of foes(320)) e.stun = Math.max(e.stun, 90);
+		if (a.id === "leap") for (const b of f.bodies) addVel(b, f.facing * 13, -13);
+		if (a.id === "rage") {
+			if (!(f.rageT > 0)) f.basePower = f.power; // remember the power to go back to
+			f.power = f.basePower * 1.6;
+			f.rageT = 240;
+		}
 		popups.push({ x: f.head.position.x, y: f.head.position.y - 70, text: a.name + "!", size: 24, life: 50, max: 50, color: "#7fe3ff" });
 	}
 
@@ -1062,7 +1081,14 @@
 	const visibleScreen = () => Object.values(screens).find((el) => !el.hidden) || null;
 
 	// The ten newer enemies, each joining the rotation at its level
-	const NEW_ENEMIES = [["gremlin", 12], ["robo", 13], ["ghost", 15], ["knight", 16], ["pirate", 18], ["bee", 19], ["viking", 21], ["punk", 22], ["dj", 24], ["golem", 25]];
+	const NEW_ENEMIES = [["gremlin", 12], ["robo", 13], ["ghost", 15], ["knight", 16], ["pirate", 18], ["bee", 19], ["viking", 21], ["punk", 22], ["dj", 24], ["golem", 25], ["frost", 27], ["sparky", 28], ["sumo", 30], ["shade", 32], ["warlock", 34]];
+	// Boss levels get a boss that unlocks with the level: Storm King from 20, Titan from 35
+	function bossFor(n) {
+		const pool = ["boss"];
+		if (n >= 20) pool.push("stormking");
+		if (n >= 35) pool.push("titan");
+		return pick(pool);
+	}
 
 	// Which enemies can show up at a level: new kinds join as the levels climb
 	function enemyPool(n) {
@@ -1074,10 +1100,10 @@
 		return pool;
 	}
 	function roster(n) {
-		if (bossRush) return n >= 9 ? ["boss", pick(enemyPool(n))] : ["boss"]; // Boss Rush: boss after boss
+		if (bossRush) return n >= 9 ? [bossFor(n), pick(enemyPool(n))] : [bossFor(n)]; // Boss Rush: boss after boss
 		const fixed = { 1: ["brawler"], 2: ["zippy"], 3: ["bruiser"], 4: ["brawler", "zippy"], 5: ["boss"] };
 		if (fixed[n]) return fixed[n];
-		if (n % 5 === 0) return n >= 15 ? ["boss", pick(enemyPool(n)), pick(enemyPool(n))] : ["boss", pick(enemyPool(n))];
+		if (n % 5 === 0) return n >= 15 ? [bossFor(n), pick(enemyPool(n)), pick(enemyPool(n))] : [bossFor(n), pick(enemyPool(n))];
 		const count = Math.min(5, 1 + Math.floor((n - 2) / 3));
 		return Array.from({ length: count }, () => pick(enemyPool(n)));
 	}
@@ -1088,6 +1114,7 @@
 		return {
 			...t,
 			kind: type,
+			ability: t.ability,
 			hp: Math.round(t.hp * (1 + up * 0.06)),
 			power: t.power * (1 + Math.min(up, 20) * 0.035),
 			aggro: Math.min(0.85, t.aggro * (1 + up * 0.05)),
@@ -1447,7 +1474,11 @@
 		for (const f of fighters) control(f);
 
 		// Ability cooldowns and shields wear off
-		if (state === "fight") for (const f of fighters) { if (f.abCool > 0) f.abCool--; if (f.shieldT > 0) f.shieldT--; }
+		if (state === "fight") for (const f of fighters) {
+			if (f.abCool > 0) f.abCool--;
+			if (f.shieldT > 0) f.shieldT--;
+			if (f.rageT > 0 && --f.rageT === 0) f.power = f.basePower;
+		}
 		// Combo fades if you stop hitting; a weapon drops on the roof every 15 seconds
 		if (state === "fight" && comboT > 0 && --comboT === 0) combo = 0;
 		// A fighter that falls well below the roof is out
