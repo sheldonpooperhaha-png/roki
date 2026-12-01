@@ -84,6 +84,7 @@
 		{ id: "owner_gojo", name: "Gojo", price: 0, ownerOnly: true, color: "#8fd3ff", dark: "#3a7fbf", look: "spiky", hat: "#f2f2f8" },
 		{ id: "owner_sukuna", name: "Sukuna", price: 0, ownerOnly: true, color: "#d7262e", dark: "#7a0f0f", look: "tattoos", hat: "#1b1d2e" },
 		{ id: "owner_god", name: "GOD", price: 0, ownerOnly: true, godOnly: true, orb: true, fused: true, color: "#fff3b0", dark: "#c99a06", look: "plain", perk: { hp: 780, power: 1.5, speed: -0.043, knock: 1.6, regen: 2 } },
+		{ id: "owner_true", name: "True Form", price: 0, ownerOnly: true, godOnly: true, trueForm: true, color: "#2b1d4d", dark: "#0d0a1f", look: "crown", hat: "#ffd23f", scale: 2, perk: { hp: 1400, power: 2, knock: 2.5, regen: 4 } },
 	];
 	// Skin perks apply in solo levels only, so duels stay even
 	const perkText = (perk) => {
@@ -892,6 +893,7 @@
 		const dmg = Math.min(60, (rv - 4) * 0.9 * part * A.power * mult);
 		const knock = (trick && trick.knock ? trick.knock : 1) * (A.t && A.t.perk && A.t.perk.knock ? A.t.perk.knock : 1);
 		hurt(V, dmg, y, rx / rv, ry / rv, (8 + rv * 0.7) * A.power * Math.min(1.6, mult) * knock, at, head);
+		if (A.t && A.t.trueForm) popups.push({ x: at.x, y: at.y - 60, text: "OVERKILL!", size: 34, life: 50, max: 50, color: "#ff2d55" });
 		if (trick && trick.stun) V.stun = Math.max(V.stun, Math.min(humans.includes(V) ? 22 : 46, trick.stun));
 		if (humans.includes(A) && !humans.includes(V) && dmg >= 6) landHit(at);
 	}
@@ -985,6 +987,67 @@
 			}
 		}
 		for (let i = orbs.length - 1; i >= 0; i--) if (orbs[i].life <= 0) orbs.splice(i, 1);
+	}
+
+	// True Form: a giant of the same fighter behind the roof, standing on the floor and growing up out of view.
+	// Its eyes look at the mouse.
+	function drawGiant() {
+		const f = humans[0];
+		if (!f || f.ko || !f.t || !f.t.trueForm) return;
+		const gx = f.torso.position.x;
+		ctx.save();
+		ctx.globalAlpha = 0.5;
+		ctx.translate(gx, FLOOR_Y);
+		ctx.scale(2.6, 2.6);
+		ctx.translate(-gx, -FLOOR_Y);
+		drawFighter(f);
+		ctx.globalAlpha = 1;
+		const h = f.head.position;
+		const d = Math.atan2(mouseW.y - h.y, mouseW.x - h.x);
+		for (const side of [-1, 1]) {
+			const ex = h.x + side * 6 * f.s;
+			const ey = h.y - 2 * f.s;
+			ctx.fillStyle = "#ffffff";
+			ctx.beginPath();
+			ctx.arc(ex, ey, 5 * f.s, 0, Math.PI * 2);
+			ctx.fill();
+			ctx.fillStyle = "#ff2d55";
+			ctx.beginPath();
+			ctx.arc(ex + Math.cos(d) * 2.5 * f.s, ey + Math.sin(d) * 2.5 * f.s, 2.5 * f.s, 0, Math.PI * 2);
+			ctx.fill();
+		}
+		ctx.restore();
+	}
+
+	// A click slams both arms into the floor: the ground rumbles, a shockwave runs out, and nearby foes are hit
+	function trueSlam() {
+		const f = humans[0];
+		if (state !== "fight" || !f || f.ko || !f.t || !f.t.trueForm || f.trueCool > 0) return;
+		f.trueCool = 45;
+		quakeT = 40;
+		shake = Math.min(30, shake + 22);
+		const x = f.torso.position.x;
+		for (const a of f.arms) addVel(a.l, 0, 22 * f.s);
+		shockwaves.push({ x, life: 26 });
+		for (const e of fighters) {
+			if (e === f || e.ko || Math.abs(e.torso.position.x - x) > 340) continue;
+			hurt(e, Math.round(14 * f.power), e.torso, Math.sign(e.torso.position.x - x) || 1, -0.6, 60 * f.power, e.torso.position, false);
+		}
+		popups.push({ x, y: FLOOR_Y - 220, text: "SLAM!", size: 40, life: 45, max: 45, color: "#ff2d55" });
+	}
+	function updateShockwaves() {
+		for (const s of shockwaves) s.life--;
+		for (let i = shockwaves.length - 1; i >= 0; i--) if (shockwaves[i].life <= 0) shockwaves.splice(i, 1);
+	}
+	function drawShockwaves() {
+		for (const s of shockwaves) {
+			const r = (26 - s.life) * 42;
+			ctx.strokeStyle = `rgba(255, 45, 85, ${Math.max(0, s.life / 26)})`;
+			ctx.lineWidth = 8;
+			ctx.beginPath();
+			ctx.ellipse(s.x, FLOOR_Y, r, r * 0.18, 0, 0, Math.PI * 2);
+			ctx.stroke();
+		}
 	}
 
 	function hurt(V, dmg, part, nx, ny, push, at, head) {
@@ -1214,8 +1277,12 @@
 	}
 
 	const orbs = [];
+	const shockwaves = [];
+	const mouseW = { x: 0, y: 0 }; // the mouse, in world units
+	let quakeT = 0;
 	function clearArena() {
 		orbs.length = 0;
+		shockwaves.length = 0;
 		applyArena(null);
 		combo = comboT = bestCombo = dropT = 0;
 		mirrorQueue = [];
@@ -1450,7 +1517,13 @@
 	});
 	addEventListener("keyup", (e) => { keys[e.key.toLowerCase()] = false; });
 	addEventListener("blur", () => { for (const k in keys) keys[k] = false; });
-	canvas.addEventListener("pointerdown", () => { canvas.focus(); audio(); });
+	const toWorld = (e) => {
+		const r = canvas.getBoundingClientRect();
+		mouseW.x = (e.clientX - r.left - view.x) / view.scale;
+		mouseW.y = (e.clientY - r.top - view.y) / view.scale;
+	};
+	canvas.addEventListener("pointermove", toWorld);
+	canvas.addEventListener("pointerdown", (e) => { canvas.focus(); audio(); toWorld(e); trueSlam(); });
 	canvas.addEventListener("contextmenu", (e) => e.preventDefault());
 
 	// Moving toward an enemy is how you hit: a fresh tap always punches (or swings), and holding the key
@@ -1574,8 +1647,11 @@
 		// The Mirror copies your moves; ability cooldowns and shields wear off
 		if (state === "fight") runMirror();
 		if (state === "fight") updateOrbs();
+		if (state === "fight") updateShockwaves();
+		if (quakeT > 0) quakeT--;
 		if (state === "fight") for (const f of fighters) {
 			if (f.orbCool > 0) f.orbCool--;
+			if (f.trueCool > 0) f.trueCool--;
 			if (f.t && f.t.perk && f.t.perk.regen && !f.ko) {
 				f.regenT = (f.regenT || 0) + 1;
 				if (f.regenT >= 60) { f.regenT = 0; f.hp = Math.min(f.maxHp, f.hp + f.t.perk.regen); }
@@ -2252,9 +2328,10 @@
 		updateCamera(false);
 		drawBackground();
 		const sx = shake ? rand(-shake, shake) : 0;
-		const sy = shake ? rand(-shake, shake) : 0;
+		const sy = (shake ? rand(-shake, shake) : 0) + (quakeT > 0 ? rand(-quakeT, quakeT) * 0.25 : 0);
 		const k = view.scale * dpr;
 		ctx.setTransform(k, 0, 0, k, (view.x + sx) * dpr, (view.y + sy) * dpr);
+		drawGiant();
 		drawWorld();
 		for (const w of weapons) if (!w.holder) drawWeaponAt(w.type, gripOf(w), w.body.angle);
 		ctx.lineCap = "round";
@@ -2285,6 +2362,7 @@
 		for (const f of fighters) if (f.ko) drawFighter(f);
 		for (const f of fighters) if (!f.ko && !humans.includes(f)) drawFighter(f);
 		for (const f of humans) if (!f.ko) drawFighter(f);
+		drawShockwaves();
 		for (const o of orbs) {
 			const g = ctx.createRadialGradient(o.x, o.y, 2, o.x, o.y, 26);
 			g.addColorStop(0, "#ffffff");
@@ -2495,7 +2573,7 @@
 		finish: () => { state = "clear"; stateTimer = 110; finishLevel(); },
 		setArena: (id) => applyArena(ARENAS.find((a) => a.id === id) || null),
 		peek: () => ({
-			state, mode, level, round, score: [...score], coins: save.coins, skin: save.skin, weapon: save.weapon, view, arena: arena ? arena.id : null, orbs: orbs.length, gravity: engine.gravity.y,
+			state, mode, level, round, score: [...score], coins: save.coins, skin: save.skin, weapon: save.weapon, view, arena: arena ? arena.id : null, orbs: orbs.length, shockwaves: shockwaves.length, mouse: { x: mouseW.x, y: mouseW.y }, gravity: engine.gravity.y,
 			fighters: fighters.map((f) => ({
 				name: f.name, team: f.team, hp: f.hp, ko: f.ko, abCool: f.abCool || 0, x: f.torso.position.x, y: f.torso.position.y, angle: f.torso.angle,
 				headX: f.head.position.x, headY: f.head.position.y, grounded: f.grounded, weapon: f.weapon ? f.weapon.type : null, holding: f.held ? f.held.foe.name : null, heldBy: f.heldBy ? f.heldBy.name : null, vx: vel(f.torso).x,
