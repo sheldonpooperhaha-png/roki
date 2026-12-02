@@ -1,0 +1,128 @@
+{
+  "schema": 4,
+  "canvas": [
+    80,
+    80
+  ],
+  "oversample": 4,
+  "discardAlphaAtMost": 2,
+  "groundAnchor": [
+    40,
+    72
+  ],
+  "headStemJoint": [
+    40,
+    50
+  ],
+  "stem": {
+    "originalReanimation": "native/SunFlower.reanim",
+    "nativeFrame": 4,
+    "translation": [
+      2,
+      -4.6
+    ],
+    "tracks": [
+      {
+        "track": "backleaf",
+        "source": "PeaShooter_backleaf.png",
+        "x": 27.7,
+        "y": 53.0,
+        "sx": 0.555,
+        "sy": 0.555
+      },
+      {
+        "track": "backleaf_left_tip",
+        "source": "PeaShooter_backleaf_lefttip.png",
+        "x": 25.0,
+        "y": 53.9,
+        "sx": 0.555,
+        "sy": 0.555
+      },
+      {
+        "track": "backleaf_right_tip",
+        "source": "PeaShooter_backleaf_righttip.png",
+        "x": 47.1,
+        "y": 52.9,
+        "sx": 0.555,
+        "sy": 0.555
+      },
+      {
+        "track": "stalk_bottom",
+        "source": "PeaShooter_stalk_bottom.png",
+        "x": 36.1,
+        "y": 52.6,
+        "sx": 0.555,
+        "sy": 0.555
+      },
+      {
+        "track": "stalk_top",
+        "source": "PeaShooter_stalk_top.png",
+        "x": 31.0,
+        "y": 45.3,
+        "sx": 0.555,
+        "sy": 0.555
+      },
+      {
+        "track": "frontleaf",
+        "source": "PeaShooter_frontleaf.png",
+        "x": 22.8,
+        "y": 54.4,
+        "sx": 0.555,
+        "sy": 0.555
+      },
+      {
+        "track": "frontleaf_right_tip",
+        "source": "PeaShooter_frontleaf_righttip.png",
+        "x": 56.3,
+        "y": 56.0,
+        "sx": 0.555,
+        "sy": 0.555
+      },
+      {
+        "track": "frontleaf_left_tip",
+        "source": "PeaShooter_frontleaf_lefttip.png",
+        "x": 19.4,
+        "y": 61.6,
+        "sx": 0.555,
+        "sy": 0.555
+      }
+    ]
+  },
+  "head": {
+    "source": "head-master.png",
+    "closedSource": "head-closed.png",
+    "sourceCanvas": [
+      1296,
+      1213
+    ],
+    "crop": [
+      233,
+      256,
+      1127,
+      981
+    ],
+    "size": [
+      58,
+      47
+    ],
+    "offset": [
+      15,
+      4
+    ]
+  },
+  "eyeRegions": [
+    [
+      47,
+      25,
+      54,
+      34
+    ],
+    [
+      55,
+      24,
+      61,
+      32
+    ]
+  ],
+  "invariants": "The distinct cupped-blossom head is normalized without changing its proportions. Its narrow base overlaps the unchanged original native stem at the shared neck. Only fixed eye-region RGB is imported from the generated closed expression; canonical alpha, silhouette, mouth and eyebrows remain unchanged. No original Sunflower face or petal piece contributes current head pixels."
+}

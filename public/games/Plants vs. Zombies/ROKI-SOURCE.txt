@@ -1,4 +1,11 @@
-Game source: https://github.com/Caleb-Guyer/plants-vs-zombies-web
-Playable page: https://caleb-guyer.github.io/plants-vs-zombies-web/
-This ROKI entry embeds the community-maintained browser build. Its code and game data remain hosted by the project author; it is not official PopCap/EA software. The project README describes its game data as bundled and says full 1:1 parity is unverified.
-Official cover art: Steam Plants vs. Zombies GOTY store artwork.
+Plants vs. Zombies browser build
+
+Game page and bundled game data: Caleb Guyer, plants-vs-zombies-web
+https://github.com/Caleb-Guyer/plants-vs-zombies-web
+
+The build is a community-maintained browser port based on PvZ-Portable. It includes the data required to play in the browser; players do not need to install Plants vs. Zombies or upload a main.pak file.
+
+Underlying engine: PvZ-Portable (LGPL-3.0-or-later)
+https://github.com/wszqkzqk/PvZ-Portable
+
+Plants vs. Zombies and its game assets remain the property of their respective rights holder. This is not an official PopCap/EA release. The upstream project notes that full 1:1 parity is unverified.

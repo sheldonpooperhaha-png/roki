@@ -1,0 +1,52 @@
+{
+  "schema": 2,
+  "version": "0.2.6-web-mender.1",
+  "method": "Approved silhouette with a painted finish and registered shared-canvas layers",
+  "imageGenerationUsed": true,
+  "standaloneChallengeIllustrations": false,
+  "pillowVersion": "12.2.0",
+  "approvedMasterSha256": "f861148f8c57bbee31595e8fd5692aa23c1282172ab0016a159adf406f2a373d",
+  "closedMasterSha256": "dd28dbc58d7e8f27bf05ed2dd1842b397de829d6c9b5ed5790e2465058e358e7",
+  "paintedMasterSha256": "d00130c39fdb094950074d57aed763784741bbf6c3067525c12155fef1debe86",
+  "paintedClosedMasterSha256": "181a6dcbe55b8d23156135519bc0944da3d5dd214001fba4873420a9169f112a",
+  "approvedCanonicalRgbaSha256": "c00b7d93e79d2fb8f39ea2dbddd178e02d040ac1f4fd2e8bb62f105502317fb7",
+  "canonicalAlphaSha256": "0b1b28aa8d5489fe16a29e90c42fd1fb478bfca59a8544c9496306d825383e8e",
+  "canonicalPngSha256": "8f72af8ed59ac1e173c5d894d99369f4b6f2ed766a5db9edcb36e1d36a7aa93b",
+  "canonicalRgbaSha256": "4aed41439898a5f777b5ccefeb97c87a96bdd81f6b3b1ece0ac7541339378eae",
+  "extractionSha256": "b639b70e79eb09ba117c3ca52e54c8ce54a294ad947f44b7b75d96a41f24ba99",
+  "generationSha256": "5f1279fcfa2df9cadf6f9df676d57f0805b05c8c2f288480e630e1379894cf9d",
+  "generatorSha256": "c16ce9ed15f028f2ea7d6729c62fb96c66b858ead83359e45943be9cd0efec83",
+  "headerSha256": "c3872c66c76e3398a3db490c4200848232a6614e01e594d918e1cf931de0a6ac",
+  "parts": {
+    "cap": {
+      "width": 80,
+      "height": 80,
+      "pngSha256": "0f3ee1ecc32196ab87db381ed15293a210ee6f9b66c725ec42cb3467cf4fc506",
+      "rgbaSha256": "d7ad44cd2bb50e44c49579d7e22b7796c3c9fdfde9c23a1fc37293d07fbc159f"
+    },
+    "body": {
+      "width": 80,
+      "height": 80,
+      "pngSha256": "c519fa620cd673b36c02a62cc892acbc06384f19487ebf1ee631c310f2c45cdd",
+      "rgbaSha256": "c602837d8b83ec1e03666b3a3b1201cc661336ea462504fbefc8e54de170b9bb"
+    },
+    "base": {
+      "width": 80,
+      "height": 80,
+      "pngSha256": "9744e7994b207ae5420e57ea7247231222aa148b2b972f181cbea33e792db096",
+      "rgbaSha256": "c65206769723a13afe80c0d925531639ceef9c2eb97eee3b1b542739ec40597f"
+    },
+    "blink1": {
+      "width": 80,
+      "height": 80,
+      "pngSha256": "9512ddaf1f8575d8b4b6df58a7409014ad971838dc244700bc9ea29a0f0a7961",
+      "rgbaSha256": "223cec556d86c9f89135005128e650c9fc79ea46b2f07b6fd9bbca5cea1287c6"
+    },
+    "blink2": {
+      "width": 80,
+      "height": 80,
+      "pngSha256": "7ec170364879d93aa8d0108c6a3afa81146a4d5b2c50bcb8caf8d7eb753a3059",
+      "rgbaSha256": "cf2579399408ac0c2420910ed1e30dc8a430781a05eb600d476bca0177a6e92e"
+    }
+  }
+}

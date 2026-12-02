@@ -1,0 +1,6 @@
+PvZ-Portable 0.2.6-web-spare.1
+Adds Spare Change, a five-frame trick-shot minigame with a chosen first bank and two Wall-nuts per frame.
+Engine JavaScript SHA-256: 856ab6f44b08f49d9da2292ec086616778ab8fbb71be00e18d7fbb96e6fb3675
+Engine WASM SHA-256: 4212cdbd82d232841dcc6cb66bf72299903212ca5a2c99625adfa242d8f402c7
+Corresponding modified source and build record: ../source/
+Original JPEG equivalence and full game parity remain unverified.

@@ -1,16 +1,98 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="color-scheme" content="dark">
-<title>Plants vs. Zombies</title>
-<style>
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#08111b;color:#fff;font:14px system-ui,sans-serif}header{height:40px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;background:#101a2c;border-bottom:1px solid #263a52}strong{font-size:14px;letter-spacing:.02em}a{color:#dce9ff;text-decoration:none;border:1px solid #536c8b;border-radius:7px;padding:6px 10px;font-weight:650}a:hover{background:#1c2c42}iframe{display:block;width:100%;height:calc(100% - 40px);height:calc(100dvh - 40px);border:0;background:#000}
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#000000">
+  <meta name="description" content="Plants vs. Zombies in your browser, ready to play.">
+  <title>Plants vs. Zombies</title>
+  <link rel="stylesheet" href="./port.css?v=fullscreen2">
+  <script src="./audio-controls.js"></script>
+  <script src="./vendor/jszip.min.js"></script>
 </head>
-<body>
-<header><strong>Plants vs. Zombies</strong><a href="https://caleb-guyer.github.io/plants-vs-zombies-web/" target="_blank" rel="noopener noreferrer">Open game in new tab ↗</a></header>
-<iframe src="https://caleb-guyer.github.io/plants-vs-zombies-web/" title="Plants vs. Zombies browser game" allow="autoplay; fullscreen; gamepad" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+<body class="upload-mode">
+  <main id="canvas-container">
+    <div id="game-viewport">
+    <canvas id="canvas" width="800" height="600" tabindex="0" role="application" aria-label="Plants vs. Zombies. Use the mouse to play. Escape opens the game menu."></canvas>
+    </div>
+
+  <section id="upload-screen" aria-label="Loading game">
+    <div class="setup-card">
+      <section id="drop-zone" aria-label="Game loading status">
+        <h1>Plants vs. Zombies</h1>
+        <div id="loading-drop-zone" role="status" aria-live="polite">Loading game...</div>
+        <button id="retry-load" class="text-button" type="button" hidden>Retry</button>
+      </section>
+      <p id="engine-status" class="setup-status" role="status"></p>
+    </div>
+  </section>
+
+  <nav id="save-toolbar" class="control-rail" aria-label="Browser controls">
+    <button id="mute-btn" class="icon-button" type="button" aria-label="Mute sound" aria-pressed="false" title="Mute sound">Mute sound</button>
+    <button id="fullscreen-btn" class="icon-button" type="button" aria-label="Toggle fullscreen" title="Fullscreen">Fullscreen</button>
+    <button id="import-btn" class="icon-button" type="button" aria-label="Import saves" title="Import">Import</button>
+    <button id="save-export-btn" class="icon-button" type="button" aria-label="Export saves" title="Export saves">Export saves</button>
+    <button id="more-btn" class="icon-button" type="button" aria-label="More controls and information" aria-haspopup="dialog" aria-expanded="false" title="More">More</button>
+  </nav>
+
+  <dialog id="more-dialog" class="settings-dialog" aria-labelledby="more-title">
+    <div class="dialog-heading"><h2 id="more-title">Controls</h2><button id="more-close" class="icon-button close-icon" type="button" aria-label="Close controls" title="Close">Close</button></div>
+    <div class="settings-group">
+      <button id="save-backups-btn" class="setting-action" type="button">Backups</button>
+      <div id="upload-save-actions" class="save-actions">
+        <button id="upload-save-import-btn" class="setting-action" type="button">Import save ZIP</button>
+        <button id="upload-save-import-dir-btn" class="setting-action" type="button">Import save folder</button>
+        <p id="save-import-status" class="setting-note" role="status" hidden></p>
+      </div>
+    </div>
+    <details class="settings-details">
+      <summary>Advanced</summary>
+      <div class="settings-group">
+        <button id="add-test-profiles" class="setting-action" type="button">Add unlocked test profiles</button>
+        <p id="test-profile-status" class="setting-note" role="status">Separate generated profiles; existing progress is kept.</p>
+        <button id="upload-save-clear-btn" class="setting-action danger-action" type="button">Clear browser saves</button>
+      </div>
+    </details>
+    <details class="settings-details information">
+      <summary>Information</summary>
+      <p>Powered by <a href="https://github.com/wszqkzqk/PvZ-Portable" target="_blank" rel="noopener">PvZ-Portable 0.2.6</a>, custom local build <span id="engine-build-id">0.2.6-web-spare.1</span> with Wall-nut Bowling 3. © 2026 Zhou Qiankang and contributors. LGPL-3.0-or-later.</p>
+      <p>Unofficial community engine. Original game and assets © PopCap / Electronic Arts. Exact 1:1 parity has not been exhaustively verified.</p>
+      <div class="information-links"><a href="https://github.com/Caleb-Guyer/plants-vs-zombies-web" target="_blank" rel="noopener noreferrer">Engine source</a><a href="https://github.com/wszqkzqk/PvZ-Portable" target="_blank" rel="noopener noreferrer">Upstream source</a><a href="https://github.com/Caleb-Guyer/plants-vs-zombies-web/tree/main/dist/game" target="_blank" rel="noopener noreferrer">Build record</a><a href="https://github.com/Caleb-Guyer/plants-vs-zombies-web/tree/main/dist" target="_blank" rel="noopener noreferrer">Site source</a><a href="./licenses/LGPL-3.0.txt">License</a></div>
+    </details>
+  </dialog>
+
+  <input id="upload-save-import-input" type="file" accept=".zip" hidden>
+  <input id="upload-save-import-dir-input" type="file" multiple webkitdirectory hidden>
+  <textarea id="pvz-soft-keyboard" autocapitalize="off" autocomplete="off" autocorrect="off" enterkeyhint="done" spellcheck="false" aria-label="In-game text input"></textarea>
+  <dialog id="return-files-dialog" class="browser-dialog" aria-labelledby="return-files-title">
+    <h2 id="return-files-title">Import or manage saves?</h2>
+    <p>Save your level first. Continue to manage saved games.</p>
+    <p id="return-files-status" role="status"></p>
+    <div class="dialog-actions"><button id="return-files-cancel" type="button" autofocus>Keep playing</button><button id="return-files-confirm" type="button">Continue</button></div>
+  </dialog>
+  <dialog id="save-recovery-dialog" class="recovery-dialog" aria-labelledby="save-recovery-title">
+    <h2 id="save-recovery-title">Restore Game</h2>
+    <p id="save-recovery-status" class="recovery-note" role="status"></p>
+    <div id="save-recovery-list" class="save-backup-list" aria-label="Automatic save backups"></div>
+    <div class="recovery-actions">
+      <button id="save-recovery-close" class="original-stone-button" type="button">Back</button>
+      <button id="save-recovery-restore" class="original-stone-button" type="button" disabled>Restore</button>
+      <button id="save-recovery-retry" class="original-stone-button" type="button" hidden>Reload Game</button>
+    </div>
+  </dialog>
+  <noscript><div class="noscript">Enable JavaScript to play.</div></noscript>
+  </main>
+  <script src="./runtime.js?v=spare1"></script>
+  <script src="./save-storage-core.js?v=polish1"></script>
+  <script src="./save-storage.js?v=polish1"></script>
+  <script src="./save-transfer.js"></script>
+  <script src="./original-ui.js"></script>
+  <script src="./save-recovery.js?v=polish1"></script>
+  <script src="./game/pvz-portable.js?v=856ab6f44b08" async></script>
+  <script src="./loader.js?v=spare1"></script>
+  <script src="./steam-compat.js"></script>
+  <script src="./test-profiles.js"></script>
+  <script src="./bundled-assets.js"></script>
+  <script src="./launcher.js"></script>
 </body>
 </html>
