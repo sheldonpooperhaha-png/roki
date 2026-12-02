@@ -1,0 +1,3 @@
+﻿Game code and MIT license: https://github.com/plantsvszombiesjs/plantsvszombiesjs.github.io
+This is a community-made browser remake inspired by Plants vs. Zombies, not the original PopCap game files.
+Cover image source: https://gamesdb.launchbox-app.com/games/images/2975-plants-vs-zombies

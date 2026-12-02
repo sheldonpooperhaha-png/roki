@@ -1,0 +1,2 @@
+Game source and GPL-3.0 license: https://github.com/landgreen/n-gon
+Cover art from the creator's itch.io page: https://lilgreenland.itch.io/n-gon

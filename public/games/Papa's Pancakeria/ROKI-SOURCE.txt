@@ -1,0 +1,4 @@
+﻿Game files and cover art: official Flipline Studios site package
+Official page (states that site owners may download the packages and upload the games to their sites): https://www.flipline.com/freegames.html
+Package: https://i.flipline.com/downloads/papaspancakeria.zip
+Player runtime: Ruffle (MIT and Apache-2.0 notices are in ../_shared/ruffle)
