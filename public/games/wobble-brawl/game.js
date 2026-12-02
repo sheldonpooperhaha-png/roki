@@ -7,7 +7,7 @@
 	const { Engine, Bodies, Body, Composite, Constraint, Events } = window.Matter;
 
 	/* ---------- Basics ---------- */
-	const WORLD_W = 1400;
+	const WORLD_W = 2800; // a 2x wider roof; the camera follows the fighters
 	const FLOOR_Y = 700;
 	const STEP = 1000 / 60;
 	const TAU = Math.PI * 2;
@@ -60,25 +60,85 @@
 		plank: { name: "Plank", price: 60, mult: 1.3, cool: 22, len: 110, grip: 14, shape: [{ d0: 0, d1: 110, w: 14, dens: 0.0014 }] },
 		sword: { name: "Toy Sword", price: 100, mult: 1.5, cool: 16, len: 92, grip: 10, shape: [{ d0: 0, d1: 92, w: 11, dens: 0.0016 }] },
 		pan: { name: "Frying Pan", price: 140, mult: 1.7, cool: 22, len: 78, grip: 10, shape: [{ d0: 0, d1: 42, w: 9, dens: 0.0015 }, { d: 58, r: 20, dens: 0.0022 }] },
+		godblade: { name: "Growing Blade", price: 0, fusedOnly: true, mult: 1.9, cool: 14, len: 136, grip: 12, shape: [{ d0: 0, d1: 136, w: 14, dens: 0.0018 }] },
 		hammer: { name: "Hammer", price: 200, mult: 2, cool: 28, len: 77, grip: 10, shape: [{ d0: 0, d1: 60, w: 10, dens: 0.0015 }, { d0: 55, d1: 77, w: 36, dens: 0.0026 }] },
+		whip: { name: "Noodle Whip", price: 120, mult: 1.25, cool: 14, len: 128, grip: 10, note: "Longest reach", shape: [{ d0: 0, d1: 128, w: 8, dens: 0.0012 }] },
+		lolly: { name: "Lollipop", price: 240, mult: 1.6, cool: 26, len: 70, grip: 10, knock: 1.9, note: "Big knockback", shape: [{ d0: 0, d1: 46, w: 8, dens: 0.0012 }, { d: 62, r: 20, dens: 0.0022 }] },
+		umbrella: { name: "Umbrella", price: 350, mult: 1.4, cool: 18, len: 100, grip: 12, stun: 40, note: "Stuns on hit", shape: [{ d0: 0, d1: 100, w: 10, dens: 0.0014 }] },
+		shovel: { name: "Shovel", price: 470, mult: 2.1, cool: 34, len: 96, grip: 12, note: "Heavy hits, slow swing", shape: [{ d0: 0, d1: 52, w: 9, dens: 0.0014 }, { d0: 48, d1: 96, w: 28, dens: 0.0024 }] },
+		fish: { name: "Flop Fish", price: 600, mult: 1.25, cool: 9, len: 84, grip: 12, note: "Super fast swings", shape: [{ d0: 0, d1: 84, w: 16, dens: 0.0014 }] },
 	};
-	const WEAPON_IDS = Object.keys(WEAPONS);
+	const WEAPON_IDS = Object.keys(WEAPONS).filter((id) => !WEAPONS[id].fusedOnly);
 	const SKINS = [
 		{ id: "teal", name: "Classic", price: 0, color: "#2de0c0", dark: "#13a38b", look: "band", band: "#ffffff" },
 		{ id: "lime", name: "Lime", price: 50, color: "#9be15d", dark: "#5fa52e", look: "cap", hat: "#2f6fe0" },
 		{ id: "bubble", name: "Bubblegum", price: 80, color: "#ff8fc7", dark: "#d9549a", look: "party", hat: "#ffd23f" },
 		{ id: "ice", name: "Ice", price: 120, color: "#9fd8ff", dark: "#5aa6e0", look: "beanie", hat: "#ffffff" },
-		{ id: "shadow", name: "Shadow", price: 160, color: "#5b6185", dark: "#363a57", look: "band", band: "#ff4d6d" },
-		{ id: "gold", name: "Gold", price: 250, color: "#ffc93c", dark: "#c9930a", look: "tophat", hat: "#1b1d2e" },
+		{ id: "shadow", name: "Shadow", price: 160, color: "#5b6185", dark: "#363a57", look: "band", band: "#ff4d6d", perk: { hp: 15 } },
+		{ id: "gold", name: "Gold", price: 250, color: "#ffc93c", dark: "#c9930a", look: "tophat", hat: "#1b1d2e", perk: { coins: 0.3 } },
+		{ id: "neon", name: "Neon", price: 400, color: "#00f0ff", dark: "#00a3b3", look: "cap", hat: "#ff00aa", perk: { power: 0.2 } },
+		{ id: "royal", name: "Royal", price: 700, color: "#b388ff", dark: "#7a4fd1", look: "crown", perk: { hp: 25, speed: 0.1, coins: 0.2 } },
+		// Owner-only skins: shown only to accounts with the Owner tag
+		{ id: "owner_gold", name: "Owner Gold", price: 0, ownerOnly: true, color: "#ffd700", dark: "#b8860b", look: "crown" },
+		{ id: "owner_boss", name: "Owner Boss", price: 0, ownerOnly: true, color: "#ff2d55", dark: "#8c0a24", look: "crown", scale: 1.55, perk: { hp: 380, power: 1.5, speed: 0.2 } },
+		{ id: "owner_gojo", name: "Gojo", price: 0, ownerOnly: true, color: "#8fd3ff", dark: "#3a7fbf", look: "spiky", hat: "#f2f2f8" },
+		{ id: "owner_sukuna", name: "Sukuna", price: 0, ownerOnly: true, color: "#d7262e", dark: "#7a0f0f", look: "tattoos", hat: "#1b1d2e" },
+		{ id: "owner_god", name: "GOD", price: 0, ownerOnly: true, godOnly: true, orb: true, fused: true, color: "#fff3b0", dark: "#c99a06", look: "plain", perk: { hp: 780, power: 1.5, speed: -0.043, knock: 1.6, regen: 2 } },
+		{ id: "owner_true", name: "True Form", price: 0, ownerOnly: true, godOnly: true, trueForm: true, color: "#2b1d4d", dark: "#0d0a1f", look: "crown", hat: "#ffd23f", scale: 2, perk: { hp: 1400, power: 2, knock: 2.5, regen: 4 } },
 	];
+	// Skin perks apply in solo levels only, so duels stay even
+	const perkText = (perk) => {
+		if (!perk) return "";
+		const pct = (v) => Math.round(v * 100);
+		const parts = [];
+		const sign = (v) => (v < 0 ? "−" : "+");
+		if (perk.hp) parts.push(`${sign(perk.hp)}${Math.abs(perk.hp)} HP`);
+		if (perk.power) parts.push(`${sign(perk.power)}${Math.abs(pct(perk.power))}% punch`);
+		if (perk.speed) parts.push(`${sign(perk.speed)}${Math.abs(pct(perk.speed))}% speed`);
+		if (perk.coins) parts.push(`+${pct(perk.coins)}% coins`);
+		if (perk.knock) parts.push(`+${pct(perk.knock - 1)}% knockback`);
+		if (perk.regen) parts.push(`+${perk.regen} HP regen/sec`);
+		return parts.join(", ");
+	};
 	const P2_SKIN = { color: "#ff7a45", dark: "#c4501f", look: "cap", hat: "#1b1d2e" };
 	const HUMAN = { scale: 1, hp: 120, power: 1.12, speed: 4.7, punchCool: 14 };
 	const TYPES = {
 		brawler: { name: "Brawler", scale: 1, hp: 100, power: 0.9, speed: 3.3, punchCool: 22, aggro: 0.34, miss: 30, think: 12, kick: 0.25, color: "#ff7a45", dark: "#c4501f", look: "plain" },
 		zippy: { name: "Zippy", scale: 0.86, hp: 70, power: 0.75, speed: 4.5, punchCool: 15, aggro: 0.5, miss: 34, think: 8, kick: 0.15, color: "#ffd23f", dark: "#c99a06", look: "spikes" },
 		bruiser: { name: "Bruiser", scale: 1.22, hp: 150, power: 1.2, speed: 2.6, punchCool: 26, aggro: 0.3, miss: 24, think: 14, kick: 0.35, heavy: 1.3, color: "#a78bfa", dark: "#7458d6", look: "brows" },
+		hopper: { name: "Hopper", scale: 0.8, hp: 62, power: 0.7, speed: 5.2, punchCool: 12, aggro: 0.6, miss: 40, think: 6, kick: 0.3, jumpy: true, color: "#c3ff4d", dark: "#7fb818", look: "spikes" },
+		tank: { name: "Tank", scale: 1.4, hp: 210, power: 1.05, speed: 2.1, punchCool: 30, aggro: 0.2, miss: 26, think: 18, kick: 0.2, heavy: 1.7, color: "#6ab0ff", dark: "#2c6fc4", look: "plain" },
+		ninja: { name: "Ninja", scale: 0.95, hp: 95, power: 1, speed: 4.6, punchCool: 14, aggro: 0.55, miss: 18, think: 7, kick: 0.45, color: "#7d86b8", dark: "#4a5180", look: "cap", hat: "#ff4d6d" },
 		boss: { name: "The Boss", scale: 1.55, hp: 290, power: 1.45, speed: 2.9, punchCool: 24, aggro: 0.42, miss: 20, think: 11, kick: 0.3, heavy: 1.45, color: "#ff4d6d", dark: "#b81d3c", look: "crown" },
+		gremlin: { name: "Gremlin", scale: 0.9, hp: 80, power: 0.85, speed: 4.2, punchCool: 14, aggro: 0.5, miss: 30, think: 8, kick: 0.3, color: "#9bff6b", dark: "#4fb02a", look: "ears", hat: "#4fb02a" },
+		robo: { name: "Robo", scale: 1.05, hp: 130, power: 1, speed: 3, punchCool: 22, aggro: 0.3, miss: 22, think: 12, kick: 0.2, heavy: 1.2, color: "#cfd8ff", dark: "#7d8ab8", look: "bolt", hat: "#ff4d6d" },
+		ghost: { name: "Ghost", scale: 0.95, hp: 75, power: 0.8, speed: 4, punchCool: 16, aggro: 0.45, miss: 36, think: 9, kick: 0.25, color: "#ece9ff", dark: "#9d98c9", look: "hood", hat: "#5c5f8f" },
+		knight: { name: "Knight", scale: 1.15, hp: 160, power: 1.15, speed: 2.4, punchCool: 26, aggro: 0.28, miss: 22, think: 13, kick: 0.3, heavy: 1.35, color: "#b0b8c8", dark: "#6a7285", look: "helmet", hat: "#c8d0e0" },
+		pirate: { name: "Pirate", scale: 1, hp: 105, power: 1.05, speed: 3.9, punchCool: 18, aggro: 0.45, miss: 28, think: 9, kick: 0.35, color: "#f5b971", dark: "#b87b2f", look: "bandana", hat: "#c0392b" },
+		bee: { name: "Bee", scale: 0.78, hp: 58, power: 0.7, speed: 5.4, punchCool: 11, aggro: 0.6, miss: 42, think: 5, kick: 0.2, jumpy: true, color: "#ffe14d", dark: "#c9a500", look: "antennae", hat: "#2b2b2b" },
+		viking: { name: "Viking", scale: 1.1, hp: 140, power: 1.1, speed: 3.1, punchCool: 22, aggro: 0.38, miss: 24, think: 11, kick: 0.3, heavy: 1.2, color: "#8fb3c9", dark: "#4f7288", look: "horns", hat: "#f3e7c8" },
+		punk: { name: "Punk", scale: 1, hp: 100, power: 1.05, speed: 4.1, punchCool: 17, aggro: 0.55, miss: 26, think: 9, kick: 0.4, color: "#ff5ec8", dark: "#b4278a", look: "mohawk", hat: "#2b2f4a" },
+		dj: { name: "DJ", scale: 0.98, hp: 110, power: 0.95, speed: 3.6, punchCool: 18, aggro: 0.4, miss: 24, think: 10, kick: 0.3, color: "#3dd6a8", dark: "#1e8f70", look: "phones", hat: "#1b1d2e" },
+		golem: { name: "Golem", scale: 1.35, hp: 240, power: 1.35, speed: 2.2, punchCool: 30, aggro: 0.22, miss: 20, think: 16, kick: 0.2, heavy: 1.6, color: "#b59a7a", dark: "#7a6146", look: "rocks", hat: "#8a7358" },
+		frost: { name: "Frost", scale: 0.95, hp: 90, power: 0.9, speed: 3.8, punchCool: 16, aggro: 0.45, miss: 30, think: 9, kick: 0.3, color: "#a8ecff", dark: "#4fb3d6", look: "hood", hat: "#e6fbff", ability: "freeze" },
+		sparky: { name: "Sparky", scale: 0.85, hp: 65, power: 0.8, speed: 5, punchCool: 12, aggro: 0.55, miss: 36, think: 6, kick: 0.2, jumpy: true, color: "#fff06b", dark: "#c7a800", look: "antennae", hat: "#ff7a00", ability: "leap" },
+		sumo: { name: "Sumo", scale: 1.4, hp: 230, power: 1.25, speed: 2, punchCool: 32, aggro: 0.25, miss: 18, think: 16, kick: 0.25, heavy: 1.9, color: "#ffb3c7", dark: "#c9557a", look: "plain", ability: "pull" },
+		shade: { name: "Shade", scale: 0.9, hp: 80, power: 1, speed: 4.4, punchCool: 13, aggro: 0.5, miss: 28, think: 7, kick: 0.3, color: "#3a2f5c", dark: "#1d1734", look: "hood", hat: "#a78bfa", ability: "shock" },
+		warlock: { name: "Warlock", scale: 1.05, hp: 120, power: 0.95, speed: 3.2, punchCool: 18, aggro: 0.4, miss: 26, think: 10, kick: 0.3, color: "#7bff9e", dark: "#2ea35c", look: "horns", hat: "#2b1d4d", ability: "rage" },
+		stormking: { name: "Storm King", scale: 1.7, hp: 360, power: 1.6, speed: 2.8, punchCool: 22, aggro: 0.45, miss: 18, think: 10, kick: 0.35, heavy: 1.6, color: "#4d7cff", dark: "#1d3fb3", look: "crown", hat: "#ffe14d", ability: "shock" },
+		mirror: { name: "Mirror", scale: 1.25, hp: 600, power: 1.8, speed: 3.4, punchCool: 18, aggro: 0.5, miss: 14, think: 6, kick: 0.3, heavy: 1.3, color: "#e0e0ff", dark: "#6b6bb0", look: "brows", hat: "#ffffff", ability: "shock" },
+		titan: { name: "Titan", scale: 2, hp: 520, power: 1.8, speed: 2.2, punchCool: 30, aggro: 0.35, miss: 16, think: 14, kick: 0.3, heavy: 2.4, color: "#c9a06b", dark: "#7a5a33", look: "rocks", hat: "#8a7358", ability: "slam" },
 	};
+
+	// Play as any enemy: its look and stats, for a very expensive price
+	for (const id of Object.keys(TYPES)) {
+		const t = TYPES[id];
+		SKINS.push({
+			id: "as_" + id, name: t.name, price: Math.round(800 + t.hp * 4 + t.power * 200),
+			color: t.color, dark: t.dark, look: t.look, hat: t.hat, scale: t.scale, ability: t.ability,
+			perk: { hp: t.hp - HUMAN.hp, power: t.power / HUMAN.power - 1, speed: t.speed / HUMAN.speed - 1 },
+		});
+	}
 
 	/* ---------- Saved progress ---------- */
 	const SAVE_KEY = "wobble-brawl:save";
@@ -94,9 +154,13 @@
 			weapons: list(d.weapons, (v) => v in WEAPONS),
 			skin: typeof d.skin === "string" ? d.skin : "teal",
 			weapon: typeof d.weapon === "string" ? d.weapon : null,
+			dailyDone: typeof d.dailyDone === "string" ? d.dailyDone : "",
+			endlessBest: typeof d.endlessBest === "number" ? d.endlessBest : 0,
 		};
 		if (!s.skins.includes("teal")) s.skins.unshift("teal");
-		if (!s.skins.includes(s.skin)) s.skin = "teal";
+		// Owner-only skins are never bought, so they're kept here; skinById hides them from non-owners
+		const ownerSkin = (SKINS.find((k) => k.id === s.skin) || {}).ownerOnly;
+		if (!s.skins.includes(s.skin) && !ownerSkin) s.skin = "teal";
 		if (s.weapon && !s.weapons.includes(s.weapon)) s.weapon = null;
 		return s;
 	})();
@@ -105,7 +169,50 @@
 	/* ---------- Physics world ---------- */
 	const engine = Engine.create({ positionIterations: 10, velocityIterations: 8, constraintIterations: 6 });
 	engine.gravity.y = 0.85;
-	const G_STEP = 0.85 * 0.001 * STEP * STEP; // how much speed gravity adds per step
+	// Arena modifiers: each one changes how the rooftop plays
+	const ARENAS = [
+		{ id: "moon", name: "Moon Gravity", gravity: 0.35 },
+		{ id: "heavy", name: "Heavy Air", gravity: 1.5 },
+		{ id: "wind", name: "Gusty Winds", wind: 0.09 },
+		{ id: "ice", name: "Icy Rooftop", friction: 0.03 },
+		{ id: "ring", name: "Ring-Out Rooftop", ringout: true },
+	];
+	let sideWalls = []; // the walls a Ring-Out rooftop takes away, put back on other levels
+	let arena = null; // the modifier on this level, or null
+	let windT = 0;
+	// Combo: hits in a row by the player; a longer chain pays more coins at the end of the level
+	let combo = 0, comboT = 0, bestCombo = 0, dropT = 0;
+	// Boss Rush: every level is a boss; Daily: one shared arena per day, with a bonus the first clear
+	let bossRush = false, dailyNow = false, levelDaily = false, dailyArena = null, endless = false;
+	const dayKey = () => new Date().toISOString().slice(0, 10);
+	function landHit(at) {
+		combo++;
+		comboT = 120;
+		bestCombo = Math.max(bestCombo, combo);
+		if (combo >= 3) popups.push({ x: at.x, y: at.y - 40, text: `${combo}x COMBO`, size: 22 + Math.min(14, combo), life: 50, max: 50, color: "#ffd23f" });
+	}
+	// How much speed gravity adds per step (it can change with the arena)
+	const gStep = () => engine.gravity.y * 0.001 * STEP * STEP;
+	// Levels 1 and 2 stay plain; boss levels always get a modifier, others half the time
+	function pickArena(n) {
+		if (n < 3) return null;
+		if (n % 5 !== 0 && Math.random() < 0.5) return null;
+		return pick(ARENAS);
+	}
+	function applyArena(a) {
+		arena = a;
+		engine.gravity.y = a && a.gravity ? a.gravity : 0.85;
+		const floor = Composite.allBodies(world).find((b) => b.label === "floor");
+		if (floor) floor.friction = a && a.friction ? a.friction : 0.9;
+		// Ring-Out: no side walls, so a fighter knocked off the roof falls out
+		if (a && a.ringout && !sideWalls.length) {
+			sideWalls = Composite.allBodies(world).filter((b) => b.label === "wall" && (b.position.x < 0 || b.position.x > WORLD_W));
+			Composite.remove(world, sideWalls);
+		} else if (!(a && a.ringout) && sideWalls.length) {
+			Composite.add(world, sideWalls);
+			sideWalls = [];
+		}
+	}
 	const world = engine.world;
 	const wall = { isStatic: true, friction: 0.9, restitution: 0.1 };
 	Composite.add(world, [
@@ -246,6 +353,7 @@
 	function drop(f, throwIt) {
 		const w = f.weapon;
 		if (!w) return;
+		if (w.fused && !f.switching) return; // fused to the hand: only U changes it
 		if (w.joint) Composite.remove(world, w.joint);
 		w.joint = null;
 		w.holder = null;
@@ -285,6 +393,22 @@
 		return best;
 	}
 
+	// GOD's U key: the hammer and the blade trade places in his hand; the blade grows out of his arm and hits harder, faster
+	function switchFused(f) {
+		if (!f.t || !f.t.fused || f.ko || f.equipT > 0) return;
+		const old = f.weapon;
+		const form = old && old.type === "godblade" ? "hammer" : "godblade";
+		f.switching = true;
+		if (old) removeWeapon(old);
+		f.switching = false;
+		const hand = along(f.arms[0].l, 16 * f.s);
+		const w = makeWeapon(form, hand.x, hand.y, 0);
+		attach(f, w);
+		w.fused = true;
+		burst(hand.x, hand.y, 22, "#ffd23f", f.facing, -0.5);
+		popups.push({ x: hand.x, y: hand.y - 40, text: form === "godblade" ? "BLADE!" : "HAMMER!", size: 26, life: 50, max: 50, color: "#ffd23f" });
+	}
+
 	function removeWeapon(w) {
 		if (w.holder) drop(w.holder, false);
 		Composite.remove(world, w.body);
@@ -314,7 +438,10 @@
 	function control(f) {
 		const s = f.s;
 		const T = f.torso;
+		const wasStunned = f.stun > 0;
 		if (f.stun > 0) f.stun--;
+		if (f.grace > 0) f.grace--;
+		if (wasStunned && f.stun <= 0) f.grace = 18; // a short breather to get up before the next hit lands in full
 		if (f.heldBy) f.stun = Math.max(f.stun, 2);
 		if (f.held) {
 			const h = f.held;
@@ -502,7 +629,7 @@
 				let vy = -3;
 				if (opp && (opp.torso.position.x - hand.x) * fc > 0) {
 					const steps = Math.max(4, Math.abs(opp.torso.position.x - hand.x) / SPEED);
-					vy = clamp((opp.torso.position.y - 10 * opp.s - hand.y) / steps - 0.5 * G_STEP * steps, -12, 6);
+					vy = clamp((opp.torso.position.y - 10 * opp.s - hand.y) / steps - 0.5 * gStep() * steps, -12, 6);
 				}
 				Body.setVelocity(w.body, { x: fc * SPEED, y: vy });
 				Body.setAngularVelocity(w.body, fc * 0.3);
@@ -516,6 +643,7 @@
 		if (f.equip && f.equipT > 0 && --f.equipT === 0 && !f.ko && !f.weapon) {
 			const hand = along(f.arms[0].l, 16 * f.s);
 			attach(f, makeWeapon(f.equip, hand.x, hand.y, 0));
+			if (f.t && f.t.fused && f.weapon) f.weapon.fused = true;
 		}
 
 		for (const a of f.arms) if (a.t > 0) a.t--;
@@ -650,13 +778,13 @@
 		const opp = nearestOpponent(f);
 		if (opp && !opp.heldBy) {
 			const dx = opp.torso.position.x - f.torso.position.x;
-			if (Math.abs(dx) < 125 * f.s + 20 * opp.s && Math.abs(opp.torso.position.y - f.torso.position.y) < 190) {
+			if (Math.abs(dx) < 170 * f.s + 20 * opp.s && Math.abs(opp.torso.position.y - f.torso.position.y) < 190) {
 				f.facing = Math.sign(dx) || f.facing;
 				f.reach = { foe: opp, t: 22 };
 				return;
 			}
 		}
-		f.reach = { w: nearestFreeWeapon(f, 130 * f.s), t: 24 };
+		f.reach = { w: nearestFreeWeapon(f, 160 * f.s), t: 24 };
 	}
 
 	// The hand closes on whatever part of the enemy it touched; they go limp until thrown or free
@@ -665,12 +793,13 @@
 		const hand = along(arm, 16 * f.s);
 		const joint = Constraint.create({ bodyA: arm, pointA: rot({ x: 0, y: 16 * f.s }, arm.angle), bodyB: b, pointB: { x: hand.x - b.position.x, y: hand.y - b.position.y }, length: 0, stiffness: 0.7, damping: 0.1 });
 		Composite.add(world, joint);
-		f.held = { foe: o, joint, t: 150 };
+		const throat = f.t && f.t.trueForm; // True Form chokes: a longer hold
+		f.held = { foe: o, joint, t: throat ? 600 : 240 };
 		o.heldBy = f;
 		drop(o, false);
 		o.reach = null;
 		o.lungeStrike = false;
-		popups.push({ x: hand.x, y: hand.y - 30, text: "GRAB!", size: 26, life: 40, max: 40, color: "#ffffff" });
+		popups.push({ x: hand.x, y: hand.y - 30, text: throat ? "THROAT!" : "GRAB!", size: 26, life: 40, max: 40, color: "#ffffff" });
 		sfx.pickup();
 	}
 
@@ -688,7 +817,10 @@
 		const fc = f.facing;
 		const k = 1 / Math.sqrt(o.weight);
 		const carry = vel(f.torso).x * 0.5;
-		for (const b of o.bodies) Body.setVelocity(b, { x: fc * 9.5 * k + carry, y: -8.5 * k });
+		// True Form hurls them 5x as far, to the far side of the roof, whichever way it faces
+		const throat = f.t && f.t.trueForm;
+		const hurl = throat ? (f.torso.position.x < WORLD_W / 2 ? 1 : -1) * 5 : fc;
+		for (const b of o.bodies) Body.setVelocity(b, { x: hurl * 12.5 * k + carry, y: -8.5 * k });
 		Body.setAngularVelocity(o.torso, fc * 0.25);
 		o.stun = Math.max(o.stun, 30);
 		o.thrownBy = f;
@@ -718,6 +850,7 @@
 		let A;
 		let mult;
 		let done;
+		let trick = null; // the weapon's special move, if it hit with one
 		if (x.wpn) {
 			const w = x.wpn;
 			if (w.holder) {
@@ -725,11 +858,13 @@
 				const arm = A.arms[0];
 				if (A.team === V.team || A.ko || arm.t <= 0 || arm.t > SWING * 0.75 || w.swingHit) return;
 				mult = w.t.mult;
+				trick = w.t;
 				done = () => { w.swingHit = true; };
 			} else if (w.thrownT > 0 && w.thrownBy && !w.thrownHit) {
 				A = w.thrownBy;
 				if (A.team === V.team) return;
 				mult = w.t.mult * 0.85;
+				trick = w.t;
 				done = () => { w.thrownHit = true; };
 			} else {
 				return;
@@ -737,7 +872,7 @@
 		} else if (x.wb && x.wb.f !== V && x.wb.f.thrownT > 0 && x.wb.f.thrownBy && x.wb.f.thrownBy.team !== V.team && !x.wb.f.thrownHit) {
 			const T = x.wb.f;
 			A = T.thrownBy;
-			mult = 0.7;
+			mult = 1;
 			done = () => { T.thrownHit = true; };
 		} else {
 			const px = x.wb;
@@ -760,20 +895,122 @@
 		const head = py.kind === "head";
 		const part = head ? 1.7 : py.kind === "torso" ? 1 : 0.55;
 		const dmg = Math.min(60, (rv - 4) * 0.9 * part * A.power * mult);
-		hurt(V, dmg, y, rx / rv, ry / rv, (8 + rv * 0.7) * A.power * Math.min(1.6, mult), at, head);
+		const knock = (trick && trick.knock ? trick.knock : 1) * (A.t && A.t.perk && A.t.perk.knock ? A.t.perk.knock : 1);
+		hurt(V, dmg, y, rx / rv, ry / rv, (8 + rv * 0.7) * A.power * Math.min(1.6, mult) * knock, at, head);
+		if (trick && trick.stun) V.stun = Math.max(V.stun, Math.min(humans.includes(V) ? 22 : 46, trick.stun));
+		if (humans.includes(A) && !humans.includes(V) && dmg >= 6) landHit(at);
+	}
+
+	// Special abilities: Q uses your fighter's ability, then it recharges. Each skin and enemy has one.
+	const ABILITIES = [
+		{ id: "dash", name: "Dash", cool: 300 },
+		{ id: "slam", name: "Slam", cool: 420 },
+		{ id: "heal", name: "Heal", cool: 480 },
+		{ id: "shield", name: "Shield", cool: 420 },
+		{ id: "shock", name: "Shockwave", cool: 540 },
+		{ id: "pull", name: "Pull", cool: 400 },
+		{ id: "freeze", name: "Freeze", cool: 480 },
+		{ id: "rage", name: "Rage", cool: 540 },
+		{ id: "leap", name: "Leap", cool: 360 },
+	];
+	const abilityFor = (id) => {
+		let h = 0;
+		for (const ch of String(id)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+		return ABILITIES[h % ABILITIES.length];
+	};
+	// The Mirror watches what you do and copies it back a moment later
+	let mirrorTick = 0;
+	let mirrorQueue = [];
+	function mirrorCopy(act, ability) {
+		if (!humans[0] || !enemies.some((e) => e.kind === "mirror" && !e.ko)) return;
+		mirrorQueue.push({ at: mirrorTick + 36, act, ability });
+	}
+	function runMirror() {
+		mirrorTick++;
+		while (mirrorQueue.length && mirrorQueue[0].at <= mirrorTick) {
+			const m = mirrorQueue.shift();
+			const boss = enemies.find((e) => e.kind === "mirror" && !e.ko);
+			if (!boss || !humans[0] || humans[0].ko) continue;
+			if (m.act === "ability") useAbility(boss, m.ability);
+			else if (m.act === "lunge") lunge(boss, Math.sign(humans[0].head.position.x - boss.head.position.x) || 1);
+			else boss.ai.want = m.act; // "kick" or "grab"
+		}
+	}
+
+	function useAbility(f, forced) {
+		if (f.ko || f.abCool > 0) return;
+		const a = forced || abilityFor(f.t.ability || f.t.id || f.t.kind || f.t.name);
+		f.abCool = a.cool;
+		const foes = (r) => (f.team === "enemy" ? humans : enemies).filter((e) => !e.ko && Math.hypot(e.head.position.x - f.head.position.x, e.head.position.y - f.head.position.y) < r);
+		// Knock the nearby foes away from you and stun them
+		const burst = (list, s, lift) => {
+			for (const e of list) {
+				const dir = Math.sign(e.head.position.x - f.head.position.x) || 1;
+				for (const b of e.bodies) addVel(b, dir * s, -lift);
+				e.stun = Math.max(e.stun, 40);
+			}
+		};
+		if (a.id === "dash") for (const b of f.bodies) addVel(b, f.facing * 15, -1);
+		if (a.id === "slam") {
+			for (const b of f.bodies) addVel(b, 0, 14);
+			burst(foes(260), 9, 5);
+		}
+		if (a.id === "heal") f.hp = Math.min(f.maxHp, f.hp + 35);
+		if (a.id === "shield") f.shieldT = 150;
+		if (a.id === "shock") burst(foes(380), 12, 8);
+		if (a.id === "pull") burst(foes(420), -10, 0); // yank nearby foes in toward you
+		if (a.id === "freeze") for (const e of foes(320)) e.stun = Math.max(e.stun, 90);
+		if (a.id === "leap") for (const b of f.bodies) addVel(b, f.facing * 13, -13);
+		if (a.id === "rage") {
+			if (!(f.rageT > 0)) f.basePower = f.power; // remember the power to go back to
+			f.power = f.basePower * 1.6;
+			f.rageT = 240;
+		}
+		popups.push({ x: f.head.position.x, y: f.head.position.y - 70, text: a.name + "!", size: 24, life: 50, max: 50, color: "#7fe3ff" });
+	}
+
+	// The GOD skin's orb (K): a ball of energy that flies straight and knocks back the first fighter it hits
+	function fireOrb(f) {
+		if (f.orbCool > 0 || f.ko || !f.t || !f.t.orb) return;
+		f.orbCool = 100;
+		const x = f.torso.position.x + f.facing * 90 * f.s;
+		const y = f.head.position.y;
+		orbs.push({ x, y, vx: f.facing * 16, life: 120, owner: f });
+		popups.push({ x, y: y - 40, text: "ORB!", size: 22, life: 40, max: 40, color: "#7fe3ff" });
+	}
+	function updateOrbs() {
+		for (const o of orbs) {
+			o.x += o.vx;
+			o.life--;
+			for (const e of fighters) {
+				if (o.life <= 0 || e === o.owner || e.ko) continue;
+				if (Math.hypot(e.torso.position.x - o.x, e.torso.position.y - o.y) > 60 * e.s + 26) continue;
+				o.life = 0;
+				hurt(e, Math.round(12 * o.owner.power), e.torso, Math.sign(o.vx), -0.3, 46 * o.owner.power, { x: o.x, y: o.y }, false);
+			}
+		}
+		for (let i = orbs.length - 1; i >= 0; i--) if (orbs[i].life <= 0) orbs.splice(i, 1);
 	}
 
 	function hurt(V, dmg, part, nx, ny, push, at, head) {
 		if (V.ko) return;
-		dmg = Math.max(1, Math.round(dmg));
+		// Blocking (hold E) takes 65% off and most of the knockback; a shield takes 60% off; right after a stun there is a breather
+		const inGrace = (V.grace || 0) > 0 && !(V.stun > 0);
+		const guard = V.blocking ? 0.35 : 1;
+		dmg = Math.max(1, Math.round(dmg * (V.shieldT > 0 ? 0.4 : 1) * guard * (inGrace ? 0.5 : 1)));
 		V.hp = Math.max(0, V.hp - dmg);
 		V.flash = 6;
 		V.hurt = 30;
+		push *= V.blocking ? 0.3 : 1;
+		// Pinned against a side wall, the knock bounces back into the fight instead of holding them there
+		const wx = V.torso.position.x;
+		const kx = (wx > WORLD_W - 140 && nx > 0) || (wx < 140 && nx < 0) ? -nx * 0.6 : nx;
 		const kb = push / V.weight;
-		addVel(part, nx * kb, ny * kb - 2);
-		addVel(V.torso, nx * kb * 0.6, ny * kb * 0.4 - 2.5);
-		addVel(V.head, nx * kb * 0.5, -1.5);
-		if (dmg >= 8) V.stun = Math.max(V.stun, Math.min(humans.includes(V) ? 22 : 46, Math.round(dmg * 1.6)));
+		addVel(part, kx * kb, ny * kb - 2);
+		addVel(V.torso, kx * kb * 0.6, ny * kb * 0.4 - 2.5);
+		addVel(V.head, kx * kb * 0.5, -1.5);
+		if (dmg >= 8 && !inGrace) V.stun = Math.max(V.stun, Math.min(humans.includes(V) ? 22 : 46, Math.round(dmg * 1.6)));
+		if (V.blocking) popups.push({ x: at.x, y: at.y - 30, text: "BLOCK", size: 20, life: 40, max: 40, color: "#7fe3c4" });
 		if (V.weapon && dmg >= 18 && Math.random() < 0.4) drop(V, false);
 		if (V.held && dmg >= 8) release(V);
 		if (dmg >= 8) V.reach = null;
@@ -924,12 +1161,33 @@
 	}
 	const visibleScreen = () => Object.values(screens).find((el) => !el.hidden) || null;
 
+	// The ten newer enemies, each joining the rotation at its level
+	const NEW_ENEMIES = [["gremlin", 12], ["robo", 13], ["ghost", 15], ["knight", 16], ["pirate", 18], ["bee", 19], ["viking", 21], ["punk", 22], ["dj", 24], ["golem", 25], ["frost", 27], ["sparky", 28], ["sumo", 30], ["shade", 32], ["warlock", 34]];
+	// Boss levels get a boss that unlocks with the level: Storm King from 20, Titan from 35
+	function bossFor(n) {
+		const pool = ["boss"];
+		if (n >= 20) pool.push("stormking");
+		if (n >= 25) pool.push("mirror");
+		if (n >= 35) pool.push("titan");
+		return pick(pool);
+	}
+
+	// Which enemies can show up at a level: new kinds join as the levels climb
+	function enemyPool(n) {
+		const pool = ["brawler", "zippy", "bruiser"];
+		if (n >= 6) pool.push("hopper");
+		if (n >= 8) pool.push("tank");
+		if (n >= 10) pool.push("ninja");
+		for (const [id, lvl] of NEW_ENEMIES) if (n >= lvl) pool.push(id);
+		return pool;
+	}
 	function roster(n) {
+		if (bossRush) return n >= 9 ? [bossFor(n), pick(enemyPool(n))] : [bossFor(n)]; // Boss Rush: boss after boss
 		const fixed = { 1: ["brawler"], 2: ["zippy"], 3: ["bruiser"], 4: ["brawler", "zippy"], 5: ["boss"] };
 		if (fixed[n]) return fixed[n];
-		if (n % 5 === 0) return n >= 15 ? ["boss", pick(["zippy", "brawler"]), pick(["zippy", "brawler"])] : ["boss", pick(["zippy", "brawler"])];
-		const count = Math.min(3, 1 + Math.floor((n - 2) / 4));
-		return Array.from({ length: count }, () => pick(["brawler", "zippy", "bruiser"]));
+		if (n % 5 === 0) return n >= 15 ? [bossFor(n), pick(enemyPool(n)), pick(enemyPool(n))] : [bossFor(n), pick(enemyPool(n))];
+		const count = Math.min(5, 1 + Math.floor((n - 2) / 3));
+		return Array.from({ length: count }, () => pick(enemyPool(n)));
 	}
 
 	function enemyFor(type, n) {
@@ -937,6 +1195,8 @@
 		const up = n - 1;
 		return {
 			...t,
+			kind: type,
+			ability: t.ability,
 			hp: Math.round(t.hp * (1 + up * 0.06)),
 			power: t.power * (1 + Math.min(up, 20) * 0.035),
 			aggro: Math.min(0.85, t.aggro * (1 + up * 0.05)),
@@ -945,9 +1205,26 @@
 		};
 	}
 
-	const skinById = (id) => SKINS.find((k) => k.id === id) || SKINS[0];
+	// Set from ROKI's account check at startup: true only for an account with the Owner tag
+	let ownerView = false;
+	let godView = false; // the GOD skin is for the account named youssef only
+	const skinById = (id) => {
+		const k = SKINS.find((s) => s.id === id) || SKINS[0];
+		return (k.ownerOnly && !ownerView) || (k.godOnly && !godView) ? SKINS[0] : k;
+	};
+	// The solo player: the base fighter with the equipped skin's perks added
+	function humanFor(skin, name) {
+		const k = skin.perk || {};
+		return { ...HUMAN, ...skin, name, hp: HUMAN.hp + (k.hp || 0), power: HUMAN.power * (1 + (k.power || 0)), speed: HUMAN.speed * (1 + (k.speed || 0)) };
+	}
 
+	const orbs = [];
 	function clearArena() {
+		orbs.length = 0;
+		applyArena(null);
+		combo = comboT = bestCombo = dropT = 0;
+		mirrorQueue = [];
+		mirrorTick = 0;
 		for (const f of fighters) release(f);
 		for (const w of [...weapons]) removeWeapon(w);
 		for (const f of fighters) removeFighter(f);
@@ -967,21 +1244,23 @@
 		clearArena();
 		mode = "solo";
 		level = n;
-		const p = makeFighter({ ...HUMAN, ...skinById(save.skin), name: "You" }, 300, "p1", 1);
-		if (!demo && save.weapon) {
-			p.equip = save.weapon;
+		const p = makeFighter(humanFor(skinById(save.skin), "You"), 300, "p1", 1);
+		if (!demo && (save.weapon || (p.t && p.t.fused))) {
+			p.equip = p.t && p.t.fused ? "hammer" : save.weapon; // GOD's hammer is fused to his hand
 			p.equipT = 20;
 		}
 		humans = [p];
 		const list = demo ? ["brawler"] : roster(n);
 		enemies = list.map((type, i) => {
-			const e = makeFighter(enemyFor(type, n), Math.min(1320, 1080 + i * 115), "enemy", -1);
+			const e = makeFighter(enemyFor(type, n), Math.min(WORLD_W - 200, 1500 + i * 120), "enemy", -1);
 			if (!demo && n >= 3 && type !== "zippy" && Math.random() < Math.min(0.6, 0.15 + n * 0.04)) {
 				e.equip = pick(WEAPON_IDS);
 				e.equipT = 22 + i * 3;
 			}
 			return e;
 		});
+		// The Mirror takes on your look, so it looks like your clone
+		for (const e of enemies) if (e.kind === "mirror") { e.color = p.color; e.dark = p.dark; e.look = p.look; e.hat = p.hat; }
 		fighters = [...humans, ...enemies];
 		if (!demo) {
 			if (n === 1) spawnWeapon("bat", 640);
@@ -992,8 +1271,11 @@
 
 	function startLevel(n) {
 		setupSolo(n, false);
+		levelDaily = dailyNow;
+		dailyNow = false;
+		applyArena(levelDaily ? dailyArena : pickArena(n));
 		state = "fight";
-		banner = { title: `Level ${n}`, sub: enemies.map((e) => e.name).join(" + "), life: 110, max: 110 };
+		banner = { title: `Level ${n}`, sub: (arena ? arena.name + " · " : "") + enemies.map((e) => e.name).join(" + "), life: 110, max: 110 };
 		hintT = n === 1 ? 480 : 0;
 		show(null);
 		canvas.focus();
@@ -1044,9 +1326,17 @@
 
 	function finishLevel() {
 		const p = humans[0];
-		const earned = 8 + level * 4 + Math.round((10 * p.hp) / p.maxHp);
+		const bonus = 1 + ((skinById(save.skin).perk || {}).coins || 0);
+		const comboBonus = bestCombo * 3;
+		let earned = Math.round((8 + level * 4 + Math.round((10 * p.hp) / p.maxHp)) * bonus) + comboBonus;
+		// The daily challenge pays a bonus the first time it's cleared each day
+		const today = dayKey();
+		const dailyBonus = levelDaily && save.dailyDone !== today ? 100 : 0;
+		if (dailyBonus) save.dailyDone = today;
+		earned += dailyBonus;
 		save.coins += earned;
 		save.best = Math.max(save.best, level);
+		if (endless) save.endlessBest = Math.max(save.endlessBest, level);
 		persist();
 		popups.push({ x: p.head.position.x, y: p.head.position.y - 60, text: `+${earned} coins`, size: 30, life: 90, max: 90, color: "#ffd23f" });
 		setTimeout(sfx.coin, 300);
@@ -1065,7 +1355,32 @@
 		if (shopBack === "menu") toMenu();
 	}
 
-	$("play").addEventListener("click", () => { audio(); startLevel(1); });
+	$("play").addEventListener("click", () => { audio(); bossRush = false; endless = false; startLevel(1); });
+	// Endless: waves keep coming with no shop in between, and the best wave is saved
+	$("endless").addEventListener("click", () => { audio(); bossRush = false; endless = true; startLevel(1); });
+	// Boss Rush starts at level 5, where the first boss waits
+	$("rush").addEventListener("click", () => { audio(); bossRush = true; endless = false; startLevel(5); });
+	// Daily: the same arena for everyone today, and a bonus the first time it's cleared
+	$("daily").addEventListener("click", () => {
+		audio();
+		bossRush = false;
+		endless = false;
+		let h = 0;
+		for (const ch of dayKey()) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+		dailyArena = ARENAS[h % ARENAS.length];
+		dailyNow = true;
+		startLevel(6 + (h % 4));
+	});
+	// Share how far you got to the chat, so friends can try to beat it
+	$("share").addEventListener("click", async () => {
+		const text = `I made it to level ${level} in Wobble Brawl with a ${bestCombo}x best combo. Beat that!`;
+		try {
+			const r = await fetch("/chat/send", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text }) });
+			$("share").textContent = r.ok ? "Shared to chat" : "Couldn't share";
+		} catch (e) {
+			$("share").textContent = "Couldn't share";
+		}
+	});
 	$("duo").addEventListener("click", () => { audio(); startDuo(); });
 	$("menu-shop").addEventListener("click", openShop);
 	$("next").addEventListener("click", () => startLevel(level + 1));
@@ -1084,10 +1399,10 @@
 	const keys = {};
 	const pressed = {};
 	const CONTROLS = {
-		solo: [{ left: ["a", "arrowleft"], right: ["d", "arrowright"], jump: ["w", "arrowup"], kick: ["s", "arrowdown"], grab: [" ", "enter"] }],
+		solo: [{ left: ["a", "arrowleft"], right: ["d", "arrowright"], jump: ["w", "arrowup"], kick: ["s", "arrowdown"], grab: [" ", "enter"], block: ["e"] }],
 		duo: [
-			{ left: ["a"], right: ["d"], jump: ["w"], kick: ["s"], grab: [" "] },
-			{ left: ["arrowleft"], right: ["arrowright"], jump: ["arrowup"], kick: ["arrowdown"], grab: ["enter", "/", "shift"] },
+			{ left: ["a"], right: ["d"], jump: ["w"], kick: ["s"], grab: [" "], block: ["e"] },
+			{ left: ["arrowleft"], right: ["arrowright"], jump: ["arrowup"], kick: ["arrowdown"], grab: ["enter", "/", "shift"], block: ["."] },
 		],
 	};
 	const isDown = (list) => list.some((k) => keys[k]);
@@ -1118,6 +1433,16 @@
 			pause(true);
 			return;
 		}
+		// Record your moves for the Mirror to copy
+		if (state === "fight" && humans[0] && !e.repeat) {
+			if (k === "s") mirrorCopy("kick");
+			if (k === " ") mirrorCopy("grab");
+			if (k === "a" || k === "d") mirrorCopy("lunge");
+			if (k === "q") mirrorCopy("ability", abilityFor(humans[0].t.ability || humans[0].t.id || humans[0].t.kind || humans[0].t.name));
+		}
+		if (k === "q" && state === "fight" && humans[0]) useAbility(humans[0]);
+		if (k === "k" && state === "fight" && humans[0] && !e.repeat) fireOrb(humans[0]);
+		if (k === "u" && state === "fight" && humans[0] && !e.repeat) switchFused(humans[0]);
 		if (k === "m") {
 			muted = !muted;
 			store.set("wobble-brawl:muted", muted ? "1" : "0");
@@ -1136,11 +1461,16 @@
 	// Moving toward an enemy is how you hit: a fresh tap always punches (or swings), and holding the key
 	// keeps punching while someone is in reach.
 	function humanInput(f, c) {
+		f.blocking = isDown(c.block) && !f.heldBy && !f.ko;
+		if (f.blocking) { // guarding: no walking, lunging or attacking
+			f.move = 0;
+			return;
+		}
 		const dir = (isDown(c.right) ? 1 : 0) - (isDown(c.left) ? 1 : 0);
 		const tapR = wasPressed(c.right);
 		const tapL = wasPressed(c.left);
 		if (f.heldBy) {
-			if (tapR || tapL || wasPressed(c.jump) || wasPressed(c.kick)) f.heldBy.held.t -= 14; // mash to break free
+			if (tapR || tapL || wasPressed(c.jump) || wasPressed(c.kick)) f.heldBy.held.t -= f.heldBy.t && f.heldBy.t.trueForm ? 3 : 9; // mash to break free (a True Form's grip is much harder to break)
 			f.move = 0;
 			return;
 		}
@@ -1198,9 +1528,10 @@
 			else e.move = Math.random() < 0.3 ? Math.sign(dx) * 0.5 : 0;
 			if (dist < reach * 0.9 && Math.random() < t.aggro + 0.15) ai.want = !e.weapon && Math.random() < t.kick ? "kick" : "attack";
 			if (!e.weapon && !e.held && dist < reach && Math.random() < 0.12 + t.aggro * 0.1) ai.want = "grab";
+			if (!(e.abCool > 0) && Math.random() < 0.006) useAbility(e);
 			if (e.heldBy && Math.random() < 0.5) e.heldBy.held.t -= 10;
 			if (e.weapon && dist > 380 && Math.random() < 0.05) grab(e); // throw it
-			if (e.grounded && dist > reach * 1.6 && Math.random() < 0.06) jump(e);
+			if (e.grounded && dist > reach * 1.6 && Math.random() < (t.jumpy ? 0.25 : 0.06)) jump(e);
 			if (dist > reach * 0.9 && dist < 380 && e.lungeCool <= 0 && Math.random() < 0.25 + t.aggro * 0.6) lunge(e, Math.sign(dx));
 		}
 		if (ai.target) {
@@ -1210,7 +1541,7 @@
 				ai.target = null;
 			}
 		}
-		if (e.held && e.held.t < 115) grab(e); // throw the one it's holding
+		if (e.held && e.held.t < 205) grab(e); // throw the one it's holding
 		if (ai.want === "grab") {
 			grab(e);
 			ai.want = null;
@@ -1239,12 +1570,41 @@
 		const ctl = CONTROLS[mode];
 		humans.forEach((h, i) => {
 			if (state === "fight" && !h.ko) humanInput(h, ctl[i]);
-			else h.move = 0;
+			else { h.move = 0; h.blocking = false; }
 		});
 		for (const k in pressed) delete pressed[k];
 		for (const e of enemies) enemyThink(e);
 		for (const f of fighters) control(f);
 
+		// The Mirror copies your moves; ability cooldowns and shields wear off
+		if (state === "fight") runMirror();
+		if (state === "fight") updateOrbs();
+		if (state === "fight") for (const f of fighters) {
+			if (f.orbCool > 0) f.orbCool--;
+			if (f.t && f.t.perk && f.t.perk.regen && !f.ko) {
+				f.regenT = (f.regenT || 0) + 1;
+				if (f.regenT >= 60) { f.regenT = 0; f.hp = Math.min(f.maxHp, f.hp + f.t.perk.regen); }
+			}
+		}
+		if (state === "fight") for (const f of fighters) {
+			if (f.abCool > 0) f.abCool--;
+			if (f.shieldT > 0) f.shieldT--;
+			if (f.rageT > 0 && --f.rageT === 0) f.power = f.basePower;
+		}
+		// Combo fades if you stop hitting; a weapon drops on the roof every 15 seconds
+		if (state === "fight" && comboT > 0 && --comboT === 0) combo = 0;
+		// A fighter that falls well below the roof is out
+		if (state === "fight") for (const f of fighters) if (!f.ko && f.head.position.y > FLOOR_Y + 350) knockOut(f, 0, -1);
+		if (state === "fight" && mode === "solo" && ++dropT % 900 === 0) {
+			spawnWeapon(pick(WEAPON_IDS), rand(360, WORLD_W - 360));
+			popups.push({ x: WORLD_W / 2, y: 200, text: "Weapon drop!", size: 26, life: 60, max: 60, color: "#ffffff" });
+		}
+		// Gusty Winds: a slow push back and forth on every fighter
+		if (arena && arena.wind) {
+			windT++;
+			const push = arena.wind * Math.sin(windT / 90);
+			for (const f of fighters) for (const b of f.bodies) addVel(b, push, 0);
+		}
 		Engine.update(engine, STEP * ts);
 
 		for (const f of fighters) {
@@ -1285,8 +1645,12 @@
 			}
 		} else if (state === "clear") {
 			if (--stateTimer === 0) {
-				state = "result";
-				show("cleared");
+				if (endless) {
+					startLevel(level + 1); // Endless: the next wave starts straight away
+				} else {
+					state = "result";
+					show("cleared");
+				}
 			}
 		} else if (state === "over") {
 			if (--stateTimer === 0) {
@@ -1389,9 +1753,10 @@
 
 	function drawBackground() {
 		const g = ctx.createLinearGradient(0, 0, 0, H);
-		g.addColorStop(0, "#090d2a");
-		g.addColorStop(0.6, "#1a2156");
-		g.addColorStop(1, "#2b2468");
+		g.addColorStop(0, "#070b26");
+		g.addColorStop(0.5, "#161f52");
+		g.addColorStop(0.85, "#2a2a6a");
+		g.addColorStop(1, "#3a2c78");
 		ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 		ctx.fillStyle = g;
 		ctx.fillRect(0, 0, W, H);
@@ -1403,21 +1768,40 @@
 			dot(s, s.r, "#dfe3ff");
 		}
 		ctx.globalAlpha = 1;
+		const halo = ctx.createRadialGradient(1120, 150, 30, 1120, 150, 240);
+		halo.addColorStop(0, "rgba(255, 214, 150, 0.22)");
+		halo.addColorStop(1, "rgba(255, 236, 190, 0)");
+		ctx.fillStyle = halo;
+		ctx.fillRect(820, -140, 600, 560);
 		dot({ x: 1120, y: 150 }, 46, "rgba(255, 236, 190, 0.9)");
 		for (const pass of [true, false]) {
 			for (const b of buildings) {
 				if (b.far !== pass) continue;
 				const top = FLOOR_Y - b.h - (pass ? 70 : 0);
-				ctx.fillStyle = pass ? "#18205a" : "#111745";
+				const bg = ctx.createLinearGradient(0, top, 0, FLOOR_Y);
+				bg.addColorStop(0, pass ? "#23307a" : "#1a2260");
+				bg.addColorStop(1, pass ? "#141b4d" : "#0c1236");
+				ctx.fillStyle = bg;
 				ctx.fillRect(b.x, top, b.w, FLOOR_Y - top);
+				ctx.fillStyle = pass ? "rgba(140, 160, 255, 0.22)" : "rgba(140, 160, 255, 0.34)";
+				ctx.fillRect(b.x, top, b.w, 3);
 				if (!pass) {
 					ctx.fillStyle = "rgba(255, 210, 120, 0.55)";
 					for (const [wx, wy] of b.windows) ctx.fillRect(wx, wy, 8, 11);
 				}
 			}
 		}
+		// A soft purple glow where the city meets the roof
+		const haze = ctx.createLinearGradient(0, FLOOR_Y - 150, 0, FLOOR_Y);
+		haze.addColorStop(0, "rgba(150, 110, 255, 0)");
+		haze.addColorStop(1, "rgba(150, 110, 255, 0.22)");
+		ctx.fillStyle = haze;
+		ctx.fillRect(-900, FLOOR_Y - 150, WORLD_W + 1800, 150);
 		// The roof
-		ctx.fillStyle = "#262d63";
+		const roofG = ctx.createLinearGradient(0, FLOOR_Y, 0, FLOOR_Y + 300);
+		roofG.addColorStop(0, "#31397a");
+		roofG.addColorStop(1, "#1b2150");
+		ctx.fillStyle = roofG;
 		ctx.fillRect(-900, FLOOR_Y, WORLD_W + 1800, 600);
 		ctx.fillStyle = "#3d478f";
 		ctx.fillRect(-900, FLOOR_Y, WORLD_W + 1800, 8);
@@ -1459,6 +1843,8 @@
 			dots.push([Q(2), 6, "#a86f3a"]);
 		} else if (type === "plank") {
 			segs.push([Q(4), Q(106), 14, "#b07a45"]);
+		} else if (type === "godblade") {
+			segs.push([Q(3), Q(24), 9, "#5b4a8b"], [Q(27, -16), Q(27, 16), 7, "#ff5ec8"], [Q(32), Q(132), 14, "#ffffff"]);
 		} else if (type === "sword") {
 			segs.push([Q(3), Q(18), 7, "#5b4a8b"], [Q(21, -13), Q(21, 13), 6, "#ffd23f"], [Q(26), Q(86), 11, "#dbe9ff"]);
 		} else if (type === "pan") {
@@ -1466,6 +1852,19 @@
 			dots.push([Q(58), 20, "#555b6e"]);
 		} else if (type === "hammer") {
 			segs.push([Q(3), Q(58), 9, "#c98b4b"], [Q(66, -8), Q(66, 8), 22, "#8e96b0"]);
+		} else if (type === "whip") {
+			segs.push([Q(3), Q(30), 7, "#3a3a4a"], [Q(28), Q(122), 5, "#ff8fc7"]);
+			dots.push([Q(124), 4, "#ff8fc7"]);
+		} else if (type === "lolly") {
+			segs.push([Q(3), Q(48), 7, "#ffffff"]);
+			dots.push([Q(62), 20, "#ff4d8d"], [Q(62), 8, "#ffe7f3"]);
+		} else if (type === "umbrella") {
+			segs.push([Q(3), Q(92), 5, "#5a4a3a"], [Q(78), Q(94), 30, "#3b82f6"]);
+		} else if (type === "shovel") {
+			segs.push([Q(3), Q(50), 8, "#a86f3a"], [Q(46), Q(92), 26, "#9aa3b8"]);
+		} else if (type === "fish") {
+			segs.push([Q(3), Q(56), 14, "#6fd3ff"]);
+			dots.push([Q(72), 10, "#6fd3ff"]);
 		}
 		ctx.lineCap = "round";
 		for (const [p1, p2, w] of segs) stroke(p1, p2, w + 5, OUT);
@@ -1477,6 +1876,19 @@
 		if (type === "sword") dot(Q(3), 4.5, "#ffd23f");
 	}
 
+	// A soft highlight along a limb, on the side the light comes from (above and to the left)
+	function gloss(a, z, w, alpha) {
+		const dx = z.x - a.x, dy = z.y - a.y;
+		const L = Math.hypot(dx, dy) || 1;
+		let nx = -dy / L, ny = dx / L;
+		if (ny > 0 || (ny === 0 && nx > 0)) { nx = -nx; ny = -ny; }
+		const o = w * 0.2;
+		const ux = (dx / L) * w * 0.25, uy = (dy / L) * w * 0.25;
+		const p1 = { x: a.x + nx * o + ux, y: a.y + ny * o + uy };
+		const p2 = { x: z.x + nx * o - ux, y: z.y + ny * o - uy };
+		stroke(p1, p2, w * 0.24, `rgba(255, 255, 255, ${alpha})`);
+	}
+
 	function drawLimb(b, w, len, color, end, s, fc) {
 		const a = along(b, -len / 2 + w / 2);
 		const z = along(b, len / 2 - w / 2);
@@ -1484,6 +1896,7 @@
 		if (end === "fist") dot(along(b, len / 2 - 1), 8.5 * s + 2.5, OUT);
 		if (end === "foot") stroke(z, { x: z.x + fc * 10 * s, y: z.y + 2 }, 9 * s + 5, OUT);
 		stroke(a, z, w, color);
+		gloss(a, z, w, 0.45);
 		if (end === "fist") dot(along(b, len / 2 - 1), 8.5 * s, color);
 		if (end === "foot") stroke(z, { x: z.x + fc * 10 * s, y: z.y + 2 }, 9 * s, color);
 	}
@@ -1491,6 +1904,15 @@
 	function drawFighter(f) {
 		const s = f.s;
 		const fc = f.facing;
+		if (f.blocking && !f.ko) { // the guard ring shows while E is held
+			ctx.save();
+			ctx.strokeStyle = "rgba(127, 227, 196, 0.8)";
+			ctx.lineWidth = 7 * s;
+			ctx.beginPath();
+			ctx.arc(f.torso.position.x, f.torso.position.y - 20 * s, 84 * s, 0, Math.PI * 2);
+			ctx.stroke();
+			ctx.restore();
+		}
 		const col = f.flash > 0 ? f.flashColor : f.color;
 		const dk = f.flash > 0 ? f.flashDark : f.dark;
 		ctx.lineCap = "round";
@@ -1515,6 +1937,7 @@
 		const bot = along(T, 29 * s - 13 * s);
 		stroke(top, bot, 26 * s + 5, OUT);
 		stroke(top, bot, 26 * s, col);
+		gloss(top, bot, 26 * s, 0.4);
 		stroke(along(T, 14 * s), bot, 26 * s, dk);
 
 		drawLimb(f.legs[0].u, 15 * s, 36 * s, col, null, s, fc);
@@ -1607,14 +2030,159 @@
 		}
 	}
 
+	// Looks for the newer enemies: ears, a bolt-on robot plate, a ghost hood, a helmet, a bandana, antennae, horns, a mohawk, headphones and rocks
+	function drawHat2(f, h, r, dk) {
+		const s = f.s;
+		const fc = f.facing;
+		const look = f.look;
+		ctx.strokeStyle = OUT;
+		ctx.lineWidth = 2.5;
+		if (look === "ears") {
+			ctx.fillStyle = dk;
+			for (const side of [-1, 1]) {
+				ctx.beginPath();
+				ctx.moveTo(h.x + side * r * 0.75, h.y - r * 0.5);
+				ctx.lineTo(h.x + side * r * 1.75, h.y - r * 0.95);
+				ctx.lineTo(h.x + side * r * 0.9, h.y + r * 0.1);
+				ctx.closePath();
+				ctx.fill();
+				ctx.stroke();
+			}
+		} else if (look === "bolt") {
+			ctx.fillStyle = "#5b6b95";
+			ctx.fillRect(h.x - r * 0.85, h.y - r * 0.95, r * 1.7, r * 0.42);
+			ctx.strokeRect(h.x - r * 0.85, h.y - r * 0.95, r * 1.7, r * 0.42);
+			stroke({ x: h.x, y: h.y - r * 0.95 }, { x: h.x, y: h.y - r * 1.7 }, 2.5 * s, OUT);
+			dot({ x: h.x, y: h.y - r * 1.8 }, r * 0.22 + 1.5, OUT);
+			dot({ x: h.x, y: h.y - r * 1.8 }, r * 0.22, f.hat);
+		} else if (look === "hood") {
+			ctx.fillStyle = f.hat;
+			ctx.beginPath();
+			ctx.arc(h.x, h.y - r * 0.1, r * 1.06, Math.PI, 0);
+			ctx.closePath();
+			ctx.fill();
+			ctx.stroke();
+		} else if (look === "helmet") {
+			ctx.fillStyle = f.hat;
+			ctx.beginPath();
+			ctx.arc(h.x, h.y - r * 0.1, r * 1.08, Math.PI, 0);
+			ctx.closePath();
+			ctx.fill();
+			ctx.stroke();
+			dot({ x: h.x - fc * r * 0.1, y: h.y - r * 1.2 }, r * 0.22 + 1.5, OUT);
+			dot({ x: h.x - fc * r * 0.1, y: h.y - r * 1.2 }, r * 0.22, "#ff4d6d");
+		} else if (look === "bandana") {
+			ctx.save();
+			ctx.beginPath();
+			ctx.arc(h.x, h.y, r, 0, TAU);
+			ctx.clip();
+			ctx.fillStyle = f.hat;
+			ctx.fillRect(h.x - r, h.y - r * 0.55, r * 2, r * 0.3);
+			ctx.restore();
+			const tail = { x: h.x - fc * r * 1.05, y: h.y - r * 0.4 };
+			stroke(tail, { x: tail.x - fc * 12 * s, y: tail.y + 4 * s }, 4 * s, f.hat);
+		} else if (look === "antennae") {
+			for (const side of [-1, 1]) {
+				const base = { x: h.x + side * r * 0.4, y: h.y - r * 0.85 };
+				const tip = { x: h.x + side * r * 0.9, y: h.y - r * 1.75 };
+				stroke(base, tip, 2.5 * s, OUT);
+				dot(tip, r * 0.2 + 1.5, OUT);
+				dot(tip, r * 0.2, f.hat);
+			}
+		} else if (look === "horns") {
+			for (const side of [-1, 1]) {
+				ctx.fillStyle = f.hat;
+				ctx.beginPath();
+				ctx.moveTo(h.x + side * r * 0.6, h.y - r * 0.7);
+				ctx.quadraticCurveTo(h.x + side * r * 1.6, h.y - r * 0.9, h.x + side * r * 1.3, h.y - r * 1.8);
+				ctx.quadraticCurveTo(h.x + side * r * 1.1, h.y - r * 1.1, h.x + side * r * 0.2, h.y - r * 0.9);
+				ctx.closePath();
+				ctx.fill();
+				ctx.stroke();
+			}
+		} else if (look === "mohawk") {
+			ctx.fillStyle = f.hat;
+			ctx.beginPath();
+			ctx.moveTo(h.x - r * 0.4, h.y - r * 0.6);
+			ctx.lineTo(h.x - fc * r * 0.1, h.y - r * 1.75);
+			ctx.lineTo(h.x + r * 0.4, h.y - r * 0.6);
+			ctx.closePath();
+			ctx.fill();
+			ctx.stroke();
+		} else if (look === "phones") {
+			ctx.strokeStyle = f.hat;
+			ctx.lineWidth = 4 * s + 2;
+			ctx.beginPath();
+			ctx.arc(h.x, h.y, r * 1.08, Math.PI * 1.1, Math.PI * 1.9);
+			ctx.stroke();
+			ctx.strokeStyle = OUT;
+			ctx.lineWidth = 2.5;
+			for (const side of [-1, 1]) {
+				ctx.fillStyle = f.hat;
+				ctx.beginPath();
+				ctx.arc(h.x + side * r * 1.08, h.y + r * 0.15, r * 0.36, 0, TAU);
+				ctx.fill();
+				ctx.stroke();
+			}
+		} else if (look === "spiky") {
+			// Gojo: white spiky hair over a dark blindfold band
+			ctx.fillStyle = f.hat;
+			for (const dx of [-0.7, -0.25, 0.25, 0.7]) {
+				ctx.beginPath();
+				ctx.moveTo(h.x + (dx - 0.22) * r, h.y - r * 0.7);
+				ctx.lineTo(h.x + dx * r * 1.1 + fc * r * 0.12, h.y - r * 1.5);
+				ctx.lineTo(h.x + (dx + 0.22) * r, h.y - r * 0.7);
+				ctx.closePath();
+				ctx.fill();
+				ctx.stroke();
+			}
+			ctx.fillStyle = "#1b1d2e";
+			ctx.fillRect(h.x - r, h.y - r * 0.62, r * 2, r * 0.18);
+		} else if (look === "tattoos") {
+			// Sukuna: dark spiky hair and cheek marks
+			ctx.fillStyle = f.hat;
+			for (const dx of [-0.6, 0, 0.6]) {
+				ctx.beginPath();
+				ctx.moveTo(h.x + (dx - 0.25) * r, h.y - r * 0.7);
+				ctx.lineTo(h.x + dx * r + fc * r * 0.1, h.y - r * 1.55);
+				ctx.lineTo(h.x + (dx + 0.25) * r, h.y - r * 0.7);
+				ctx.closePath();
+				ctx.fill();
+				ctx.stroke();
+			}
+			ctx.strokeStyle = "#1b1d2e";
+			ctx.lineWidth = 2.5 * s;
+			for (const side of [-1, 1]) {
+				stroke({ x: h.x + side * r * 0.5, y: h.y + r * 0.1 }, { x: h.x + side * r * 0.8, y: h.y + r * 0.35 }, 2.2 * s, "#1b1d2e");
+			}
+		} else if (look === "rocks") {
+			ctx.fillStyle = f.hat;
+			for (const [dx, dy] of [[-0.7, 0.9], [0, 1.1], [0.7, 0.9]]) {
+				ctx.beginPath();
+				ctx.arc(h.x + dx * r, h.y - dy * r, r * 0.34, 0, TAU);
+				ctx.fill();
+				ctx.stroke();
+			}
+		}
+	}
+
 	function drawHead(f, col, dk) {
 		const s = f.s;
 		const fc = f.facing;
 		const h = f.head.position;
 		const r = 17 * s;
 		dot(h, r + 2.5, OUT);
-		dot(h, r, col);
+		const shade = ctx.createRadialGradient(h.x - r * 0.35, h.y - r * 0.4, r * 0.1, h.x, h.y, r * 1.05);
+		shade.addColorStop(0, lighten(col, 0.45));
+		shade.addColorStop(0.6, col);
+		shade.addColorStop(1, dk);
+		ctx.fillStyle = shade;
+		ctx.beginPath();
+		ctx.arc(h.x, h.y, r, 0, TAU);
+		ctx.fill();
+		dot({ x: h.x - r * 0.4, y: h.y - r * 0.45 }, r * 0.24, "rgba(255, 255, 255, 0.65)");
 		drawHat(f, h, r, dk);
+		drawHat2(f, h, r, dk);
 
 		// Face looks toward where the fighter is aiming
 		const look = norm(f.aim.x - h.x, f.aim.y - h.y);
@@ -1722,6 +2290,16 @@
 		for (const f of fighters) if (f.ko) drawFighter(f);
 		for (const f of fighters) if (!f.ko && !humans.includes(f)) drawFighter(f);
 		for (const f of humans) if (!f.ko) drawFighter(f);
+		for (const o of orbs) {
+			const g = ctx.createRadialGradient(o.x, o.y, 2, o.x, o.y, 26);
+			g.addColorStop(0, "#ffffff");
+			g.addColorStop(0.4, "#7fe3ff");
+			g.addColorStop(1, "rgba(127, 227, 255, 0)");
+			ctx.fillStyle = g;
+			ctx.beginPath();
+			ctx.arc(o.x, o.y, 26, 0, Math.PI * 2);
+			ctx.fill();
+		}
 		for (const p of particles) {
 			ctx.globalAlpha = clamp(p.life / p.max, 0, 1);
 			dot(p, p.size, p.color);
@@ -1809,8 +2387,9 @@
 		ctx = saved;
 	}
 
-	function shopItem(kind, id, name, price) {
-		const owned = kind === "skin" ? save.skins.includes(id) : id === null || save.weapons.includes(id);
+	function shopItem(kind, id, name, price, perk) {
+		const ownerSkin = kind === "skin" && !!(SKINS.find((k) => k.id === id) || {}).ownerOnly;
+		const owned = kind === "skin" ? ownerSkin || save.skins.includes(id) : id === null || save.weapons.includes(id);
 		const on = kind === "skin" ? save.skin === id : save.weapon === id;
 		const btn = document.createElement("button");
 		btn.type = "button";
@@ -1819,10 +2398,13 @@
 		const nameEl = document.createElement("span");
 		nameEl.className = "item-name";
 		nameEl.textContent = name;
+		const perkEl = document.createElement("span");
+		perkEl.className = "item-perk";
+		perkEl.textContent = typeof perk === "string" ? perk : perkText(perk);
 		const tagEl = document.createElement("span");
 		tagEl.className = "item-tag" + (owned ? "" : " price");
 		tagEl.textContent = on ? "Using" : owned ? "Owned · tap to use" : `${price} coins`;
-		btn.append(cv, nameEl, tagEl);
+		btn.append(cv, nameEl, perkEl, tagEl);
 		paintPreview(cv, () => {
 			if (kind === "skin") {
 				ctx.translate(48, 52);
@@ -1869,8 +2451,12 @@
 
 	function renderShop() {
 		$("shop-coins").textContent = `${save.coins} coins`;
-		$("shop-weapons").replaceChildren(shopItem("weapon", null, "Fists", 0), ...WEAPON_IDS.map((id) => shopItem("weapon", id, WEAPONS[id].name, WEAPONS[id].price)));
-		$("shop-skins").replaceChildren(...SKINS.map((k) => shopItem("skin", k.id, k.name, k.price)));
+		$("shop-weapons").replaceChildren(shopItem("weapon", null, "Fists", 0), ...WEAPON_IDS.map((id) => shopItem("weapon", id, WEAPONS[id].name, WEAPONS[id].price, WEAPONS[id].note)));
+		const visible = SKINS.filter((k) => !k.ownerOnly || (ownerView && (!k.godOnly || godView)));
+		$("shop-skins").replaceChildren(...visible.map((k) => {
+			const extra = perkText(k.perk);
+			return shopItem("skin", k.id, k.name, k.price, k.ownerOnly ? (k.godOnly ? "Youssef only" : "Owner only") + (extra ? " · " + extra : "") : k.perk);
+		}));
 	}
 
 	/* ---------- Main loop ---------- */
@@ -1894,14 +2480,32 @@
 	resize();
 	requestAnimationFrame(frame);
 
+	// Ask ROKI who is logged in: the Owner tag unlocks the owner-only skins
+	fetch("/account/me", { cache: "no-store" })
+		.then((r) => (r.ok ? r.json() : null))
+		.then((d) => {
+			ownerView = !!(d && d.owner);
+			godView = ownerView && String((d && d.name) || "").toLowerCase() === "youssef";
+			if (ownerView) renderShop();
+		})
+		.catch(() => {});
+
 	// For ROKI's automatic play test: a peek at the game, and a way to start any level
 	window.__wobbleBrawl = {
 		startAt: (n) => startLevel(Math.max(1, Math.floor(n) || 1)),
+		// Test hooks: land a hit on a team's fighter, or move its torso
+		hit: (team, dmg, nx) => { const f = fighters.find((x) => x.team === team); hurt(f, dmg, f.torso, nx, 0, 12, f.torso.position, false); return f.hp; },
+		forceGrab: (team) => { const f = fighters.find((x) => x.team === team); const o = nearestOpponent(f); if (!o) return false; grabFoe(f, o, o.torso); return true; },
+		place: (team, x) => { const f = fighters.find((y) => y.team === team); Body.setPosition(f.torso, { x, y: f.torso.position.y }); return true; },
+		roster: (n) => roster(n),
+		finish: () => { state = "clear"; stateTimer = 110; finishLevel(); },
+		setArena: (id) => applyArena(ARENAS.find((a) => a.id === id) || null),
 		peek: () => ({
-			state, mode, level, round, score: [...score], coins: save.coins, skin: save.skin, weapon: save.weapon, view,
+			state, mode, level, round, score: [...score], coins: save.coins, skin: save.skin, weapon: save.weapon, view, arena: arena ? arena.id : null, orbs: orbs.length, gravity: engine.gravity.y,
 			fighters: fighters.map((f) => ({
-				name: f.name, team: f.team, hp: f.hp, ko: f.ko, x: f.torso.position.x, y: f.torso.position.y, angle: f.torso.angle,
+				name: f.name, team: f.team, hp: f.hp, ko: f.ko, abCool: f.abCool || 0, x: f.torso.position.x, y: f.torso.position.y, angle: f.torso.angle,
 				headX: f.head.position.x, headY: f.head.position.y, grounded: f.grounded, weapon: f.weapon ? f.weapon.type : null, holding: f.held ? f.held.foe.name : null, heldBy: f.heldBy ? f.heldBy.name : null, vx: vel(f.torso).x,
+				blocking: !!f.blocking, stun: f.stun, grace: f.grace || 0, maxHp: f.maxHp, power: f.power, speed: f.speed,
 			})),
 			weapons: weapons.map((w) => ({ type: w.type, held: !!w.holder, x: w.body.position.x, y: w.body.position.y })),
 		}),
