@@ -1,0 +1,11 @@
+Cookie Clicker integration
+==========================
+
+Game files sourced from https://github.com/ozh/cookieclicker, a mirror of the
+official game. Original game code and graphics are credited to Orteil, 2013–2026.
+ROKI's index is configured for local mode so the browser game does not activate
+its advertising or third-party analytics setup.
+
+The repository does not include a LICENSE file. The ROKI owner states that they
+have obtained a separate license for use of Cookie Clicker. Keep that license
+with your own records and follow its terms when hosting or sharing this build.

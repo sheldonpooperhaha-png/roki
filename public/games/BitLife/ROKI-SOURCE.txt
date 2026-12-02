@@ -1,0 +1,3 @@
+ROKI source note
+BitLife browser build from https://github.com/bitlife-life-simulator/bitlife-life-simulator.github.io
+Unity WebGL export (Unity 2019.4.21f1; product version 1.0). Original host analytics were removed from the launch page.

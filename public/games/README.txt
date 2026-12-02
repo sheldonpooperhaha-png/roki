@@ -1,7 +1,7 @@
 HOW TO ADD GAMES TO ROKI
 ========================
 
-Put each game in this folder (Downloads/ROKI/public/games), then open Games in ROKI.
+Put each game in this folder (ROKI2/public/games), then open Games in ROKI.
 
 Two ways to add a game:
 
@@ -24,3 +24,4 @@ Tips
   you visited through the proxy.
 - Only add games you made or that you're allowed to share, and that you trust:
   games run on ROKI's own site.
+

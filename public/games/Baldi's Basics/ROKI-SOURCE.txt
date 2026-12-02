@@ -1,0 +1,3 @@
+ROKI source note
+Baldi's Basics in Education and Learning, version 1.4.3 browser build from https://github.com/baldis-basics-online/baldis-basics-online.github.io/tree/main/file
+Original site analytics, ad SDKs, page shell and Firebase script were left out; local Unity game files are retained.
