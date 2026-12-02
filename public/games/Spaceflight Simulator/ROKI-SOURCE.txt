@@ -1,1 +1,3 @@
 Source: https://github.com/CatPrinceHQ2/SpaceflightSimulatorInHTML
+
+Thumbnail artwork: https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/76/71/cf/7671cf55-db00-439b-0c58-5aa721402121/AppIcon-0-0-1x_U007emarketing-0-8-0-85-220.png/1200x630wa.png

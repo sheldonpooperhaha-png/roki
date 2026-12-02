@@ -3,3 +3,5 @@ Undertale browser build by cameronorr2011-beep
 GitHub: https://github.com/cameronorr2011-beep/undertale
 Browser runner: Butterscotch, GNU AGPL v3 (see runtime/LICENSE and repository README).
 The Undertale game data remains separately copyrighted; use is under the owner's license.
+
+Thumbnail artwork: https://cdn.cloudflare.steamstatic.com/steam/apps/391540/header.jpg

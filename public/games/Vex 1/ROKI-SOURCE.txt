@@ -1,2 +1,3 @@
 Game file source: https://www.addictinggames.com/sites/default/files/flash_games/vex_0.swf
 Flash runtime: https://github.com/ruffle-rs/ruffle
+Thumbnail artwork: https://www.youtube.com/watch?v=1gP6Z5xRTVg

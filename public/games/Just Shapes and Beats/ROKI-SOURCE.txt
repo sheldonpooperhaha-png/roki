@@ -1,1 +1,3 @@
 Source: https://github.com/web-ports/jsab
+
+Thumbnail artwork: https://cdn.cloudflare.steamstatic.com/steam/apps/531510/header.jpg
