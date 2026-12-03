@@ -194,7 +194,7 @@
 		combo++;
 		comboT = 120;
 		bestCombo = Math.max(bestCombo, combo);
-		if (combo >= 3) popups.push({ x: at.x, y: at.y - 40, text: `${combo}x COMBO`, size: 22 + Math.min(14, combo), life: 50, max: 50, color: "#ffd23f" });
+		if (combo >= 3) fx.popup({ x: at.x, y: at.y - 40, text: `${combo}x COMBO`, size: 22 + Math.min(14, combo), life: 50, max: 50, color: "#ffd23f" });
 	}
 	// How much speed gravity adds per step (it can change with the arena)
 	const gStep = () => engine.gravity.y * 0.001 * STEP * STEP;
@@ -370,7 +370,7 @@
 			w.thrownBy = f;
 			w.thrownT = 70;
 			w.thrownHit = false;
-			sfx.whoosh();
+			fx.sound("whoosh");
 		}
 	}
 
@@ -410,8 +410,8 @@
 		const w = makeWeapon(form, hand.x, hand.y, 0);
 		attach(f, w);
 		w.fused = true;
-		burst(hand.x, hand.y, 22, "#ffd23f", f.facing, -0.5);
-		popups.push({ x: hand.x, y: hand.y - 40, text: form === "godblade" ? "BLADE!" : "HAMMER!", size: 26, life: 50, max: 50, color: "#ffd23f" });
+		fx.burst(hand.x, hand.y, 22, "#ffd23f", f.facing, -0.5);
+		fx.popup({ x: hand.x, y: hand.y - 40, text: form === "godblade" ? "BLADE!" : "HAMMER!", size: 26, life: 50, max: 50, color: "#ffd23f" });
 	}
 
 	function removeWeapon(w) {
@@ -497,7 +497,7 @@
 				const hand = along(f.arms[0].l, 16 * s);
 				if (distToWeapon(w, hand) < 30 * s) {
 					hold(f, w);
-					sfx.pickup();
+					fx.sound("pickup");
 					f.reach = null;
 				}
 			}
@@ -642,7 +642,7 @@
 				w.thrownT = 70;
 				w.thrownHit = false;
 				setLoose(w, false);
-				sfx.whoosh();
+				fx.sound("whoosh");
 			}
 		}
 		if (f.equip && f.equipT > 0 && --f.equipT === 0 && !f.ko && !f.weapon) {
@@ -689,7 +689,7 @@
 			arm.hit = false;
 			f.weapon.swingHit = false;
 			f.cool = f.weapon.t.cool;
-			sfx.whoosh();
+			fx.sound("whoosh");
 			return;
 		}
 		const arm = f.held ? f.arms[1] : f.arms[f.nextArm];
@@ -702,7 +702,7 @@
 		addVel(arm.l, d.x * 17, d.y * 17);
 		addVel(arm.u, d.x * 8, d.y * 8);
 		addVel(f.torso, d.x * 3, 0);
-		sfx.whoosh();
+		fx.sound("whoosh");
 	}
 
 	function kick(f) {
@@ -716,7 +716,7 @@
 		const d = norm(f.aim.x - h.x, clamp(f.aim.y - h.y, -90 * f.s, 10 * f.s));
 		addVel(leg.l, d.x * 19, d.y * 19);
 		addVel(leg.u, d.x * 9, d.y * 9);
-		sfx.whoosh();
+		fx.sound("whoosh");
 	}
 
 	function jump(f) {
@@ -724,7 +724,7 @@
 		f.jcool = 30;
 		for (const b of f.bodies) addVel(b, 0, -12);
 		addVel(f.torso, 0, -3);
-		sfx.jump();
+		fx.sound("jump");
 	}
 
 	// Tap a direction: the whole body launches that way, fist (or weapon) first. Two lunges in the air.
@@ -804,8 +804,8 @@
 		drop(o, false);
 		o.reach = null;
 		o.lungeStrike = false;
-		popups.push({ x: hand.x, y: hand.y - 30, text: throat ? "THROAT!" : "GRAB!", size: 26, life: 40, max: 40, color: "#ffffff" });
-		sfx.pickup();
+		fx.popup({ x: hand.x, y: hand.y - 30, text: throat ? "THROAT!" : "GRAB!", size: 26, life: 40, max: 40, color: "#ffffff" });
+		fx.sound("pickup");
 	}
 
 	function release(f) {
@@ -831,8 +831,8 @@
 		o.thrownBy = f;
 		o.thrownT = 180;
 		o.thrownHit = false;
-		shake = Math.min(18, shake + 6);
-		sfx.whoosh();
+		fx.shake(6);
+		fx.sound("whoosh");
 	}
 
 	/* ---------- Hits ---------- */
@@ -841,6 +841,13 @@
 	let shake = 0;
 	const particles = [];
 	const popups = [];
+	// Effects seam: the fight reports what happened, and the browser turns it into sound, text, particles and shake
+	const fx = {
+		sound: (name, ...args) => sfx[name] && sfx[name](...args),
+		popup: (p) => popups.push(p),
+		burst: (...a) => burst(...a),
+		shake: (n, cap = 18) => { shake = Math.min(cap, shake + n); },
+	};
 
 	function contactPoint(pair, fallback) {
 		const sp = pair.collision && pair.collision.supports;
@@ -996,7 +1003,7 @@
 			f.power = f.basePower * 1.6;
 			f.rageT = 240;
 		}
-		popups.push({ x: f.head.position.x, y: f.head.position.y - 70, text: a.name + "!", size: 24, life: 50, max: 50, color: "#7fe3ff" });
+		fx.popup({ x: f.head.position.x, y: f.head.position.y - 70, text: a.name + "!", size: 24, life: 50, max: 50, color: "#7fe3ff" });
 	}
 
 	// The GOD skin's orb (K): a ball of energy that flies straight and knocks back the first fighter it hits
@@ -1006,7 +1013,7 @@
 		const x = f.torso.position.x + f.facing * 90 * f.s;
 		const y = f.head.position.y;
 		orbs.push({ x, y, vx: f.facing * 16, life: 120, owner: f });
-		popups.push({ x, y: y - 40, text: "ORB!", size: 22, life: 40, max: 40, color: "#7fe3ff" });
+		fx.popup({ x, y: y - 40, text: "ORB!", size: 22, life: 40, max: 40, color: "#7fe3ff" });
 	}
 	function updateOrbs() {
 		for (const o of orbs) {
@@ -1040,15 +1047,15 @@
 		addVel(V.torso, kx * kb * 0.6, ny * kb * 0.4 - 2.5);
 		addVel(V.head, kx * kb * 0.5, -1.5);
 		if (dmg >= 8 && !inGrace) V.stun = Math.max(V.stun, Math.min(humans.includes(V) ? 22 : 46, Math.round(dmg * 1.6)));
-		if (V.blocking) popups.push({ x: at.x, y: at.y - 30, text: "BLOCK", size: 20, life: 40, max: 40, color: "#7fe3c4" });
+		if (V.blocking) fx.popup({ x: at.x, y: at.y - 30, text: "BLOCK", size: 20, life: 40, max: 40, color: "#7fe3c4" });
 		if (V.weapon && dmg >= 18 && Math.random() < 0.4) drop(V, false);
 		if (V.held && dmg >= 8) release(V);
 		if (dmg >= 8) V.reach = null;
-		burst(at.x, at.y, Math.min(24, 6 + dmg / 2), head ? "#fff3b0" : "#ffffff", nx, ny);
-		popups.push({ x: at.x, y: at.y - 10, text: String(dmg), size: 18 + Math.min(28, dmg * 0.7), life: 50, max: 50, color: head ? "#ffd23f" : "#ffffff" });
-		shake = Math.min(18, shake + dmg * 0.45);
+		fx.burst(at.x, at.y, Math.min(24, 6 + dmg / 2), head ? "#fff3b0" : "#ffffff", nx, ny);
+		fx.popup({ x: at.x, y: at.y - 10, text: String(dmg), size: 18 + Math.min(28, dmg * 0.7), life: 50, max: 50, color: head ? "#ffd23f" : "#ffffff" });
+		fx.shake(dmg * 0.45);
 		if (dmg >= 12) hitStop = Math.min(7, Math.round(dmg / 5));
-		sfx.hit(dmg, head);
+		fx.sound("hit", dmg, head);
 		if (V.hp <= 0) knockOut(V, nx, ny);
 	}
 
@@ -1058,10 +1065,10 @@
 		drop(V, false);
 		for (const b of V.bodies) addVel(b, nx * 13, ny * 5 - 11);
 		slowmo = 70;
-		shake = 20;
-		burst(V.head.position.x, V.head.position.y, 34, "#ffd23f", nx, ny);
-		popups.push({ x: V.head.position.x, y: V.head.position.y - 50, text: "K.O.!", size: 54, life: 75, max: 75, color: "#ffd23f" });
-		sfx.ko();
+		fx.shake(20, 20);
+		fx.burst(V.head.position.x, V.head.position.y, 34, "#ffd23f", nx, ny);
+		fx.popup({ x: V.head.position.x, y: V.head.position.y - 50, text: "K.O.!", size: 54, life: 75, max: 75, color: "#ffd23f" });
+		fx.sound("ko");
 	}
 
 	// A head or body slammed into the floor or a wall hurts a little
@@ -1371,8 +1378,8 @@
 		save.best = Math.max(save.best, level);
 		if (endless) save.endlessBest = Math.max(save.endlessBest, level);
 		persist();
-		popups.push({ x: p.head.position.x, y: p.head.position.y - 60, text: `+${earned} coins`, size: 30, life: 90, max: 90, color: "#ffd23f" });
-		setTimeout(sfx.coin, 300);
+		fx.popup({ x: p.head.position.x, y: p.head.position.y - 60, text: `+${earned} coins`, size: 30, life: 90, max: 90, color: "#ffd23f" });
+		setTimeout(() => fx.sound("coin"), 300);
 		$("cleared-title").textContent = `Level ${level} cleared!`;
 		$("cleared-text").innerHTML = `<span class="coins">+${earned} coins</span> · You have ${save.coins}`;
 	}
@@ -1479,7 +1486,7 @@
 		if (k === "m") {
 			muted = !muted;
 			store.set("wobble-brawl:muted", muted ? "1" : "0");
-			popups.push({ text: muted ? "Sound off" : "Sound on", size: 26, life: 60, max: 60, color: "#ffffff", screen: true });
+			fx.popup({ text: muted ? "Sound off" : "Sound on", size: 26, life: 60, max: 60, color: "#ffffff", screen: true });
 			return;
 		}
 		audio();
@@ -1564,7 +1571,7 @@
 			if (!(e.abCool > 0) && !(e.t && e.t.signature) && Math.random() < 0.006) useAbility(e);
 			if (e.t && e.t.signature && !(e.abCool > 0) && !(e.charge > 0) && dist < 420 && Math.random() < 0.15) {
 				e.charge = 40; // the wind-up: a red warning first, then the ability
-				popups.push({ x: e.head.position.x, y: e.head.position.y - 80, text: "CHARGING " + abilityById(e.t.ability).name, size: 20, life: 40, max: 40, color: "#ff5c7a" });
+				fx.popup({ x: e.head.position.x, y: e.head.position.y - 80, text: "CHARGING " + abilityById(e.t.ability).name, size: 20, life: 40, max: 40, color: "#ff5c7a" });
 			}
 			if (e.heldBy && Math.random() < 0.5) e.heldBy.held.t -= 10;
 			if (e.weapon && dist > 380 && Math.random() < 0.05) grab(e); // throw it
@@ -1635,7 +1642,7 @@
 		if (state === "fight") for (const f of fighters) if (!f.ko && f.head.position.y > FLOOR_Y + 350) knockOut(f, 0, -1);
 		if (state === "fight" && mode === "solo" && ++dropT % 900 === 0) {
 			spawnWeapon(pick(WEAPON_IDS), rand(360, WORLD_W - 360));
-			popups.push({ x: WORLD_W / 2, y: 200, text: "Weapon drop!", size: 26, life: 60, max: 60, color: "#ffffff" });
+			fx.popup({ x: WORLD_W / 2, y: 200, text: "Weapon drop!", size: 26, life: 60, max: 60, color: "#ffffff" });
 		}
 		// Gusty Winds: a slow push back and forth on every fighter
 		if (arena && arena.wind) {
@@ -1670,7 +1677,7 @@
 					state = "clear";
 					stateTimer = 110;
 					finishLevel();
-					setTimeout(sfx.win, 500);
+					setTimeout(() => fx.sound("win"), 500);
 				}
 			} else {
 				const loser = humans.find((h) => h.ko);
@@ -2477,7 +2484,7 @@
 				save.coins -= price;
 				if (kind === "skin") save.skins.push(id);
 				else save.weapons.push(id);
-				sfx.coin();
+				fx.sound("coin");
 			}
 			if (kind === "skin") save.skin = id;
 			else save.weapon = id;
