@@ -109,7 +109,7 @@
 		hopper: { name: "Hopper", scale: 0.8, hp: 62, power: 0.7, speed: 5.2, punchCool: 12, aggro: 0.6, miss: 40, think: 6, kick: 0.3, jumpy: true, color: "#c3ff4d", dark: "#7fb818", look: "spikes" },
 		tank: { name: "Tank", scale: 1.4, hp: 210, power: 1.05, speed: 2.1, punchCool: 30, aggro: 0.2, miss: 26, think: 18, kick: 0.2, heavy: 1.7, color: "#6ab0ff", dark: "#2c6fc4", look: "plain" },
 		ninja: { name: "Ninja", scale: 0.95, hp: 95, power: 1, speed: 4.6, punchCool: 14, aggro: 0.55, miss: 18, think: 7, kick: 0.45, color: "#7d86b8", dark: "#4a5180", look: "cap", hat: "#ff4d6d" },
-		boss: { name: "The Boss", scale: 1.55, hp: 290, power: 1.45, speed: 2.9, punchCool: 24, aggro: 0.42, miss: 20, think: 11, kick: 0.3, heavy: 1.45, color: "#ff4d6d", dark: "#b81d3c", look: "crown" },
+		boss: { name: "The Boss", scale: 1.55, hp: 290, power: 1.45, speed: 2.9, punchCool: 24, aggro: 0.42, miss: 20, think: 11, kick: 0.3, heavy: 1.45, color: "#ff4d6d", dark: "#b81d3c", look: "crown", ability: "rally", signature: true },
 		gremlin: { name: "Gremlin", scale: 0.9, hp: 80, power: 0.85, speed: 4.2, punchCool: 14, aggro: 0.5, miss: 30, think: 8, kick: 0.3, color: "#9bff6b", dark: "#4fb02a", look: "ears", hat: "#4fb02a" },
 		robo: { name: "Robo", scale: 1.05, hp: 130, power: 1, speed: 3, punchCool: 22, aggro: 0.3, miss: 22, think: 12, kick: 0.2, heavy: 1.2, color: "#cfd8ff", dark: "#7d8ab8", look: "bolt", hat: "#ff4d6d" },
 		ghost: { name: "Ghost", scale: 0.95, hp: 75, power: 0.8, speed: 4, punchCool: 16, aggro: 0.45, miss: 36, think: 9, kick: 0.25, color: "#ece9ff", dark: "#9d98c9", look: "hood", hat: "#5c5f8f" },
@@ -119,15 +119,20 @@
 		viking: { name: "Viking", scale: 1.1, hp: 140, power: 1.1, speed: 3.1, punchCool: 22, aggro: 0.38, miss: 24, think: 11, kick: 0.3, heavy: 1.2, color: "#8fb3c9", dark: "#4f7288", look: "horns", hat: "#f3e7c8" },
 		punk: { name: "Punk", scale: 1, hp: 100, power: 1.05, speed: 4.1, punchCool: 17, aggro: 0.55, miss: 26, think: 9, kick: 0.4, color: "#ff5ec8", dark: "#b4278a", look: "mohawk", hat: "#2b2f4a" },
 		dj: { name: "DJ", scale: 0.98, hp: 110, power: 0.95, speed: 3.6, punchCool: 18, aggro: 0.4, miss: 24, think: 10, kick: 0.3, color: "#3dd6a8", dark: "#1e8f70", look: "phones", hat: "#1b1d2e" },
+		tremor: { name: "Tremor", scale: 1.5, hp: 300, power: 1.35, speed: 2.6, punchCool: 26, aggro: 0.4, miss: 18, think: 12, kick: 0.3, heavy: 1.5, color: "#8a6a4a", dark: "#4f3a26", look: "spikes", hat: "#c9a06b", ability: "quake", signature: true },
+		vortex: { name: "Vortex", scale: 1.25, hp: 260, power: 1.2, speed: 4.2, punchCool: 16, aggro: 0.5, miss: 16, think: 8, kick: 0.35, color: "#4dd9ff", dark: "#0f7fa6", look: "hood", hat: "#0b3b52", ability: "blink", signature: true },
+		blaze: { name: "Blaze", scale: 1.5, hp: 320, power: 1.45, speed: 3, punchCool: 22, aggro: 0.45, miss: 20, think: 10, kick: 0.3, heavy: 1.3, color: "#ff8a3d", dark: "#b8501a", look: "horns", hat: "#ffb347", ability: "burn", signature: true },
+		cyclone: { name: "Cyclone", scale: 1.4, hp: 300, power: 1.3, speed: 3.6, punchCool: 18, aggro: 0.5, miss: 18, think: 9, kick: 0.35, color: "#9be7ff", dark: "#4a9fc0", look: "mohawk", hat: "#e8fbff", ability: "launch", signature: true },
+		overlord: { name: "Overlord", scale: 1.8, hp: 460, power: 1.7, speed: 2.4, punchCool: 30, aggro: 0.35, miss: 16, think: 14, kick: 0.3, heavy: 1.8, color: "#2a2a40", dark: "#101020", look: "crown", hat: "#ffd23f", ability: "fortify", signature: true },
 		golem: { name: "Golem", scale: 1.35, hp: 240, power: 1.35, speed: 2.2, punchCool: 30, aggro: 0.22, miss: 20, think: 16, kick: 0.2, heavy: 1.6, color: "#b59a7a", dark: "#7a6146", look: "rocks", hat: "#8a7358" },
 		frost: { name: "Frost", scale: 0.95, hp: 90, power: 0.9, speed: 3.8, punchCool: 16, aggro: 0.45, miss: 30, think: 9, kick: 0.3, color: "#a8ecff", dark: "#4fb3d6", look: "hood", hat: "#e6fbff", ability: "freeze" },
 		sparky: { name: "Sparky", scale: 0.85, hp: 65, power: 0.8, speed: 5, punchCool: 12, aggro: 0.55, miss: 36, think: 6, kick: 0.2, jumpy: true, color: "#fff06b", dark: "#c7a800", look: "antennae", hat: "#ff7a00", ability: "leap" },
 		sumo: { name: "Sumo", scale: 1.4, hp: 230, power: 1.25, speed: 2, punchCool: 32, aggro: 0.25, miss: 18, think: 16, kick: 0.25, heavy: 1.9, color: "#ffb3c7", dark: "#c9557a", look: "plain", ability: "pull" },
 		shade: { name: "Shade", scale: 0.9, hp: 80, power: 1, speed: 4.4, punchCool: 13, aggro: 0.5, miss: 28, think: 7, kick: 0.3, color: "#3a2f5c", dark: "#1d1734", look: "hood", hat: "#a78bfa", ability: "shock" },
 		warlock: { name: "Warlock", scale: 1.05, hp: 120, power: 0.95, speed: 3.2, punchCool: 18, aggro: 0.4, miss: 26, think: 10, kick: 0.3, color: "#7bff9e", dark: "#2ea35c", look: "horns", hat: "#2b1d4d", ability: "rage" },
-		stormking: { name: "Storm King", scale: 1.7, hp: 360, power: 1.6, speed: 2.8, punchCool: 22, aggro: 0.45, miss: 18, think: 10, kick: 0.35, heavy: 1.6, color: "#4d7cff", dark: "#1d3fb3", look: "crown", hat: "#ffe14d", ability: "shock" },
-		mirror: { name: "Mirror", scale: 1.25, hp: 600, power: 1.8, speed: 3.4, punchCool: 18, aggro: 0.5, miss: 14, think: 6, kick: 0.3, heavy: 1.3, color: "#e0e0ff", dark: "#6b6bb0", look: "brows", hat: "#ffffff", ability: "shock" },
-		titan: { name: "Titan", scale: 2, hp: 520, power: 1.8, speed: 2.2, punchCool: 30, aggro: 0.35, miss: 16, think: 14, kick: 0.3, heavy: 2.4, color: "#c9a06b", dark: "#7a5a33", look: "rocks", hat: "#8a7358", ability: "slam" },
+		stormking: { name: "Storm King", scale: 1.7, hp: 360, power: 1.6, speed: 2.8, punchCool: 22, aggro: 0.45, miss: 18, think: 10, kick: 0.35, heavy: 1.6, color: "#4d7cff", dark: "#1d3fb3", look: "crown", hat: "#ffe14d", ability: "shock", signature: true },
+		mirror: { name: "Mirror", scale: 1.25, hp: 600, power: 1.8, speed: 3.4, punchCool: 18, aggro: 0.5, miss: 14, think: 6, kick: 0.3, heavy: 1.3, color: "#e0e0ff", dark: "#6b6bb0", look: "brows", hat: "#ffffff", ability: "shock", signature: true },
+		titan: { name: "Titan", scale: 2, hp: 520, power: 1.8, speed: 2.2, punchCool: 30, aggro: 0.35, miss: 16, think: 14, kick: 0.3, heavy: 2.4, color: "#c9a06b", dark: "#7a5a33", look: "rocks", hat: "#8a7358", ability: "slam", signature: true },
 	};
 
 	// Play as any enemy: its look and stats, for a very expensive price
@@ -913,6 +918,16 @@
 		{ id: "rage", name: "Rage", cool: 540 },
 		{ id: "leap", name: "Leap", cool: 360 },
 	];
+	// Boss signature abilities: each boss uses its own, named by its ability id, after a short charge
+	const BOSS_ABILITIES = [
+		{ id: "quake", name: "Quake", cool: 420 },
+		{ id: "blink", name: "Blink", cool: 360 },
+		{ id: "burn", name: "Burn", cool: 420 },
+		{ id: "launch", name: "Launch", cool: 420 },
+		{ id: "fortify", name: "Fortify", cool: 480 },
+		{ id: "rally", name: "Rally", cool: 480 },
+	];
+	const abilityById = (id) => ABILITIES.find((a) => a.id === id) || BOSS_ABILITIES.find((a) => a.id === id) || null;
 	const abilityFor = (id) => {
 		let h = 0;
 		for (const ch of String(id)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
@@ -939,7 +954,7 @@
 
 	function useAbility(f, forced) {
 		if (f.ko || f.abCool > 0) return;
-		const a = forced || abilityFor(f.t.ability || f.t.id || f.t.kind || f.t.name);
+		const a = forced || abilityById(f.t.ability) || abilityFor(f.t.id || f.t.kind || f.t.name);
 		f.abCool = a.cool;
 		const foes = (r) => (f.team === "enemy" ? humans : enemies).filter((e) => !e.ko && Math.hypot(e.head.position.x - f.head.position.x, e.head.position.y - f.head.position.y) < r);
 		// Knock the nearby foes away from you and stun them
@@ -961,6 +976,21 @@
 		if (a.id === "pull") burst(foes(420), -10, 0); // yank nearby foes in toward you
 		if (a.id === "freeze") for (const e of foes(320)) e.stun = Math.max(e.stun, 90);
 		if (a.id === "leap") for (const b of f.bodies) addVel(b, f.facing * 13, -13);
+		if (a.id === "quake") { for (const b of f.bodies) addVel(b, 0, -6); burst(foes(420), 6, 10); }
+		if (a.id === "blink") {
+			// Reappear just behind the nearest foe
+			const [near] = foes(900);
+			if (near) {
+				const side = Math.sign(f.torso.position.x - near.torso.position.x) || 1;
+				const nx = Math.min(WORLD_W - 140, Math.max(140, near.torso.position.x + side * 80));
+				const dx = nx - f.torso.position.x;
+				for (const b of f.bodies) Body.setPosition(b, { x: b.position.x + dx, y: b.position.y });
+			}
+		}
+		if (a.id === "burn") for (const e of foes(320)) hurt(e, 14, e.torso, Math.sign(e.torso.position.x - f.torso.position.x) || 1, -1, 4, e.torso.position, false);
+		if (a.id === "launch") for (const e of foes(360)) { for (const b of e.bodies) addVel(b, 0, -18); e.stun = Math.max(e.stun, 40); }
+		if (a.id === "fortify") { f.shieldT = 180; f.hp = Math.min(f.maxHp, f.hp + 20); }
+		if (a.id === "rally") f.hp = Math.min(f.maxHp, f.hp + 40);
 		if (a.id === "rage") {
 			if (!(f.rageT > 0)) f.basePower = f.power; // remember the power to go back to
 			f.power = f.basePower * 1.6;
@@ -1164,13 +1194,16 @@
 	// The ten newer enemies, each joining the rotation at its level
 	const NEW_ENEMIES = [["gremlin", 12], ["robo", 13], ["ghost", 15], ["knight", 16], ["pirate", 18], ["bee", 19], ["viking", 21], ["punk", 22], ["dj", 24], ["golem", 25], ["frost", 27], ["sparky", 28], ["sumo", 30], ["shade", 32], ["warlock", 34]];
 	// Boss levels get a boss that unlocks with the level: Storm King from 20, Titan from 35
+	// A new boss joins on every boss wave: wave 5 The Boss, wave 10 Tremor, and so on; after wave 45 the whole pool comes back at random
+	const BOSS_SCHEDULE = ["boss", "tremor", "vortex", "stormking", "mirror", "blaze", "titan", "cyclone", "overlord"];
 	function bossFor(n) {
-		const pool = ["boss"];
-		if (n >= 20) pool.push("stormking");
-		if (n >= 25) pool.push("mirror");
-		if (n >= 35) pool.push("titan");
-		return pick(pool);
+		const step = Math.floor(n / 5) - 1; // wave 5 is step 0
+		if (step < 0) return "boss";
+		if (step < BOSS_SCHEDULE.length) return BOSS_SCHEDULE[step];
+		return pick(BOSS_SCHEDULE);
 	}
+	// Boss Rush: every level is a boss, picked from the bosses unlocked so far
+	const rushBoss = (n) => pick(BOSS_SCHEDULE.slice(0, Math.max(1, Math.floor(n / 5))));
 
 	// Which enemies can show up at a level: new kinds join as the levels climb
 	function enemyPool(n) {
@@ -1182,7 +1215,7 @@
 		return pool;
 	}
 	function roster(n) {
-		if (bossRush) return n >= 9 ? [bossFor(n), pick(enemyPool(n))] : [bossFor(n)]; // Boss Rush: boss after boss
+		if (bossRush) return n >= 9 ? [rushBoss(n), pick(enemyPool(n))] : [rushBoss(n)]; // Boss Rush: boss after boss
 		const fixed = { 1: ["brawler"], 2: ["zippy"], 3: ["bruiser"], 4: ["brawler", "zippy"], 5: ["boss"] };
 		if (fixed[n]) return fixed[n];
 		if (n % 5 === 0) return n >= 15 ? [bossFor(n), pick(enemyPool(n)), pick(enemyPool(n))] : [bossFor(n), pick(enemyPool(n))];
@@ -1528,7 +1561,11 @@
 			else e.move = Math.random() < 0.3 ? Math.sign(dx) * 0.5 : 0;
 			if (dist < reach * 0.9 && Math.random() < t.aggro + 0.15) ai.want = !e.weapon && Math.random() < t.kick ? "kick" : "attack";
 			if (!e.weapon && !e.held && dist < reach && Math.random() < 0.12 + t.aggro * 0.1) ai.want = "grab";
-			if (!(e.abCool > 0) && Math.random() < 0.006) useAbility(e);
+			if (!(e.abCool > 0) && !(e.t && e.t.signature) && Math.random() < 0.006) useAbility(e);
+			if (e.t && e.t.signature && !(e.abCool > 0) && !(e.charge > 0) && dist < 420 && Math.random() < 0.15) {
+				e.charge = 40; // the wind-up: a red warning first, then the ability
+				popups.push({ x: e.head.position.x, y: e.head.position.y - 80, text: "CHARGING " + abilityById(e.t.ability).name, size: 20, life: 40, max: 40, color: "#ff5c7a" });
+			}
 			if (e.heldBy && Math.random() < 0.5) e.heldBy.held.t -= 10;
 			if (e.weapon && dist > 380 && Math.random() < 0.05) grab(e); // throw it
 			if (e.grounded && dist > reach * 1.6 && Math.random() < (t.jumpy ? 0.25 : 0.06)) jump(e);
@@ -1578,6 +1615,7 @@
 
 		// The Mirror copies your moves; ability cooldowns and shields wear off
 		if (state === "fight") runMirror();
+		if (state === "fight") for (const e of enemies) if (e.charge > 0 && !e.ko && --e.charge === 0) useAbility(e);
 		if (state === "fight") updateOrbs();
 		if (state === "fight") for (const f of fighters) {
 			if (f.orbCool > 0) f.orbCool--;
@@ -2496,15 +2534,18 @@
 		// Test hooks: land a hit on a team's fighter, or move its torso
 		hit: (team, dmg, nx) => { const f = fighters.find((x) => x.team === team); hurt(f, dmg, f.torso, nx, 0, 12, f.torso.position, false); return f.hp; },
 		forceGrab: (team) => { const f = fighters.find((x) => x.team === team); const o = nearestOpponent(f); if (!o) return false; grabFoe(f, o, o.torso); return true; },
-		place: (team, x) => { const f = fighters.find((y) => y.team === team); Body.setPosition(f.torso, { x, y: f.torso.position.y }); return true; },
+		place: (team, x) => { const f = fighters.find((y) => y.team === team); const dx = x - f.torso.position.x; for (const b of f.bodies) Body.setPosition(b, { x: b.position.x + dx, y: b.position.y }); return true; },
 		roster: (n) => roster(n),
+		bossAt: (n) => bossFor(n),
+		// Test hook: fire an ability by its id on a team's fighter, then report the fighters right away
+		fireAbility: (team, id) => { const f = fighters.find((x) => x.team === team); useAbility(f, abilityById(id)); return window.__wobbleBrawl.peek().fighters; },
 		finish: () => { state = "clear"; stateTimer = 110; finishLevel(); },
 		setArena: (id) => applyArena(ARENAS.find((a) => a.id === id) || null),
 		peek: () => ({
 			state, mode, level, round, score: [...score], coins: save.coins, skin: save.skin, weapon: save.weapon, view, arena: arena ? arena.id : null, orbs: orbs.length, gravity: engine.gravity.y,
 			fighters: fighters.map((f) => ({
-				name: f.name, team: f.team, hp: f.hp, ko: f.ko, abCool: f.abCool || 0, x: f.torso.position.x, y: f.torso.position.y, angle: f.torso.angle,
-				headX: f.head.position.x, headY: f.head.position.y, grounded: f.grounded, weapon: f.weapon ? f.weapon.type : null, holding: f.held ? f.held.foe.name : null, heldBy: f.heldBy ? f.heldBy.name : null, vx: vel(f.torso).x,
+				name: f.name, kind: f.t ? f.t.kind || null : null, team: f.team, hp: f.hp, ko: f.ko, abCool: f.abCool || 0, charge: f.charge || 0, shieldT: f.shieldT || 0, x: f.torso.position.x, y: f.torso.position.y, angle: f.torso.angle,
+				headX: f.head.position.x, headY: f.head.position.y, grounded: f.grounded, weapon: f.weapon ? f.weapon.type : null, holding: f.held ? f.held.foe.name : null, heldBy: f.heldBy ? f.heldBy.name : null, vx: vel(f.torso).x, vy: vel(f.torso).y,
 				blocking: !!f.blocking, stun: f.stun, grace: f.grace || 0, maxHp: f.maxHp, power: f.power, speed: f.speed,
 			})),
 			weapons: weapons.map((w) => ({ type: w.type, held: !!w.holder, x: w.body.position.x, y: w.body.position.y })),
