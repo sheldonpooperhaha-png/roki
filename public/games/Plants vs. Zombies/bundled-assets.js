@@ -132,9 +132,20 @@
           const assembled = new Uint8Array(descriptor.size);
           let offset = 0;
           for (const part of descriptor.parts) {
-            const bytes = new Uint8Array(await fetchValue(new URL(part.url, manifestURL).href, 'arrayBuffer'));
-            if (bytes.byteLength !== part.size || await digest(bytes, crypto) !== part.sha256) {
-              throw Error('A game download failed its integrity check. Retry the download.');
+            const partURL = new URL(part.url, manifestURL).href;
+            let bytes = null;
+            for (let attempt = 0; attempt < 2 && !bytes; attempt++) {
+              try {
+                const received = new Uint8Array(await fetchValue(partURL, 'arrayBuffer'));
+                if (received.byteLength === part.size && await digest(received, crypto) === part.sha256) {
+                  bytes = received;
+                }
+              } catch (_) {
+                // A transient network error gets one clean retry before failing the bundle.
+              }
+            }
+            if (!bytes) {
+              throw Error(`The download part ${part.url.split('/').pop()} could not be verified after retrying.`);
             }
             assembled.set(bytes, offset); offset += bytes.byteLength; loaded += bytes.byteLength;
             progress({phase: 'download', loaded, total: manifest.totalBytes});
@@ -154,3 +165,4 @@
   }
   globalThis.PVZAssetBundle = Object.freeze({createLoader, validateManifest});
 })();
+
