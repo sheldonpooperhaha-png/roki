@@ -84,7 +84,7 @@
 		{ id: "owner_gojo", name: "Gojo", price: 0, ownerOnly: true, color: "#8fd3ff", dark: "#3a7fbf", look: "spiky", hat: "#f2f2f8" },
 		{ id: "owner_sukuna", name: "Sukuna", price: 0, ownerOnly: true, color: "#d7262e", dark: "#7a0f0f", look: "tattoos", hat: "#1b1d2e" },
 		{ id: "owner_god", name: "GOD", price: 0, ownerOnly: true, godOnly: true, orb: true, fused: true, color: "#fff3b0", dark: "#c99a06", look: "plain", perk: { hp: 780, power: 1.5, speed: -0.043, knock: 1.6, regen: 2 } },
-		{ id: "owner_toaa", name: "TOAA", price: 0, ownerOnly: true, ownerRoleOnly: true, color: "#1a1626", dark: "#050408", look: "crown", hat: "#ffd23f", scale: 2.1, ability: "push", slamGrab: true, perk: { hp: 1600, power: 2.5, speed: 0.1, knock: 3, regen: 5 } }, // the strongest skin: beats True Form
+		{ id: "owner_toaa", name: "TOAA", price: 0, ownerOnly: true, ownerRoleOnly: true, color: "#1a1626", dark: "#050408", look: "crown", hat: "#ffd23f", scale: 2.1, ability: "push", slamGrab: true, shrugsBack: true, perk: { hp: 1600, power: 2.5, speed: 0.1, knock: 3, regen: 5 } }, // the strongest skin: beats True Form
 		{ id: "owner_true", name: "True Form", price: 0, ownerOnly: true, godOnly: true, trueForm: true, color: "#2b1d4d", dark: "#0d0a1f", look: "crown", hat: "#ffd23f", scale: 2, perk: { hp: 1400, power: 2, knock: 2.5, regen: 4 } },
 	];
 	// Skin perks apply in solo levels only, so duels stay even
@@ -795,6 +795,17 @@
 
 	// The hand closes on whatever part of the enemy it touched; they go limp until thrown or free
 	function grabFoe(f, o, b0) {
+		// TOAA shrugs off anyone who grabs him from behind: they're pushed back and stunned instead
+		const behind = (f.torso.position.x - o.torso.position.x) * o.facing < 0;
+		if (o.t && o.t.shrugsBack && behind) {
+			const dir = Math.sign(f.torso.position.x - o.torso.position.x) || 1;
+			for (const b of f.bodies) addVel(b, dir * 12, -6);
+			f.stun = Math.max(f.stun, 45);
+			fx.popup({ x: o.head.position.x, y: o.head.position.y - 60, text: "SHRUG!", size: 28, life: 50, max: 50, color: "#ffd23f" });
+			fx.shake(6);
+			fx.sound("whoosh");
+			return;
+		}
 		const slamGrab = !!(f.t && f.t.slamGrab); // TOAA grabs the torso and slams on release
 		const b = slamGrab ? o.torso : b0;
 		const arm = f.arms[0].l;
@@ -824,8 +835,12 @@
 		const slam = !!f.held.slam;
 		release(f);
 		if (slam) {
-			// Straight down onto the roof; the damage lands when they hit it
-			for (const b of o.bodies) Body.setVelocity(b, { x: 0, y: 24 });
+			// Straight down onto the roof; the damage lands when they hit it.
+			// They fall through their captor's own arm (it sits in the drop path) and only stop on the roof.
+			for (const b of o.bodies) {
+				b.collisionFilter.mask = CAT.world | CAT.loose;
+				Body.setVelocity(b, { x: 0, y: 24 });
+			}
 			o.stun = Math.max(o.stun, 50);
 			o.slamming = { t: 150, by: f };
 			fx.shake(8);
@@ -858,6 +873,7 @@
 			return;
 		}
 		o.slamming = null;
+		for (const b of o.bodies) b.collisionFilter.mask = 0xffffffff; // back to hitting everything
 		o.grace = 0; // the slam is not softened by a breather from an earlier stun
 		hurt(o, 24, o.torso, 0, 0, 12, o.torso.position, false);
 		fx.shake(18);
@@ -2597,7 +2613,7 @@
 		peek: () => ({
 			state, mode, level, round, score: [...score], coins: save.coins, skin: save.skin, weapon: save.weapon, view, arena: arena ? arena.id : null, orbs: orbs.length, gravity: engine.gravity.y,
 			fighters: fighters.map((f) => ({
-				name: f.name, kind: f.t ? f.t.kind || null : null, team: f.team, hp: f.hp, ko: f.ko, abCool: f.abCool || 0, charge: f.charge || 0, shieldT: f.shieldT || 0, x: f.torso.position.x, y: f.torso.position.y, angle: f.torso.angle,
+				name: f.name, kind: f.t ? f.t.kind || null : null, facing: f.facing, team: f.team, hp: f.hp, ko: f.ko, abCool: f.abCool || 0, charge: f.charge || 0, shieldT: f.shieldT || 0, x: f.torso.position.x, y: f.torso.position.y, angle: f.torso.angle,
 				headX: f.head.position.x, headY: f.head.position.y, grounded: f.grounded, weapon: f.weapon ? f.weapon.type : null, holding: f.held ? f.held.foe.name : null, heldBy: f.heldBy ? f.heldBy.name : null, vx: vel(f.torso).x, vy: vel(f.torso).y,
 				blocking: !!f.blocking, stun: f.stun, grace: f.grace || 0, maxHp: f.maxHp, power: f.power, speed: f.speed,
 			})),
