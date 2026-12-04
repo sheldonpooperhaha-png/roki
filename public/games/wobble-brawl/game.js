@@ -84,7 +84,7 @@
 		{ id: "owner_gojo", name: "Gojo", price: 0, ownerOnly: true, color: "#8fd3ff", dark: "#3a7fbf", look: "spiky", hat: "#f2f2f8" },
 		{ id: "owner_sukuna", name: "Sukuna", price: 0, ownerOnly: true, color: "#d7262e", dark: "#7a0f0f", look: "tattoos", hat: "#1b1d2e" },
 		{ id: "owner_god", name: "GOD", price: 0, ownerOnly: true, godOnly: true, orb: true, fused: true, color: "#fff3b0", dark: "#c99a06", look: "plain", perk: { hp: 780, power: 1.5, speed: -0.043, knock: 1.6, regen: 2 } },
-		{ id: "owner_toaa", name: "TOAA", price: 0, ownerOnly: true, ownerRoleOnly: true, color: "#1a1626", dark: "#050408", look: "crown", hat: "#ffd23f", scale: 2.1, ability: "push", perk: { hp: 1600, power: 2.5, speed: 0.1, knock: 3, regen: 5 } }, // the strongest skin: beats True Form
+		{ id: "owner_toaa", name: "TOAA", price: 0, ownerOnly: true, ownerRoleOnly: true, color: "#1a1626", dark: "#050408", look: "crown", hat: "#ffd23f", scale: 2.1, ability: "push", slamGrab: true, perk: { hp: 1600, power: 2.5, speed: 0.1, knock: 3, regen: 5 } }, // the strongest skin: beats True Form
 		{ id: "owner_true", name: "True Form", price: 0, ownerOnly: true, godOnly: true, trueForm: true, color: "#2b1d4d", dark: "#0d0a1f", look: "crown", hat: "#ffd23f", scale: 2, perk: { hp: 1400, power: 2, knock: 2.5, regen: 4 } },
 	];
 	// Skin perks apply in solo levels only, so duels stay even
@@ -794,18 +794,20 @@
 	}
 
 	// The hand closes on whatever part of the enemy it touched; they go limp until thrown or free
-	function grabFoe(f, o, b) {
+	function grabFoe(f, o, b0) {
+		const slamGrab = !!(f.t && f.t.slamGrab); // TOAA grabs the torso and slams on release
+		const b = slamGrab ? o.torso : b0;
 		const arm = f.arms[0].l;
 		const hand = along(arm, 16 * f.s);
 		const joint = Constraint.create({ bodyA: arm, pointA: rot({ x: 0, y: 16 * f.s }, arm.angle), bodyB: b, pointB: { x: hand.x - b.position.x, y: hand.y - b.position.y }, length: 0, stiffness: 0.7, damping: 0.1 });
 		Composite.add(world, joint);
 		const throat = f.t && f.t.trueForm; // True Form chokes: a longer hold
-		f.held = { foe: o, joint, t: throat ? 600 : 240 };
+		f.held = { foe: o, joint, t: slamGrab ? 400 : throat ? 600 : 240, slam: slamGrab };
 		o.heldBy = f;
 		drop(o, false);
 		o.reach = null;
 		o.lungeStrike = false;
-		fx.popup({ x: hand.x, y: hand.y - 30, text: throat ? "THROAT!" : "GRAB!", size: 26, life: 40, max: 40, color: "#ffffff" });
+		fx.popup({ x: hand.x, y: hand.y - 30, text: slamGrab ? "SLAM GRAB!" : throat ? "THROAT!" : "GRAB!", size: 26, life: 40, max: 40, color: "#ffffff" });
 		fx.sound("pickup");
 	}
 
@@ -819,7 +821,17 @@
 
 	function throwFoe(f) {
 		const o = f.held.foe;
+		const slam = !!f.held.slam;
 		release(f);
+		if (slam) {
+			// Straight down onto the roof; the damage lands when they hit it
+			for (const b of o.bodies) Body.setVelocity(b, { x: 0, y: 24 });
+			o.stun = Math.max(o.stun, 50);
+			o.slamming = { t: 150, by: f };
+			fx.shake(8);
+			fx.sound("whoosh");
+			return;
+		}
 		const fc = f.facing;
 		const k = 1 / Math.sqrt(o.weight);
 		const carry = vel(f.torso).x * 0.5;
@@ -834,6 +846,23 @@
 		o.thrownHit = false;
 		fx.shake(6);
 		fx.sound("whoosh");
+	}
+
+	// A slammed foe takes the damage on the roof (or after a moment, if they never land)
+	function landSlam(o) {
+		const sl = o.slamming;
+		if (!sl) return;
+		// Keep the drop straight down while they fall: no sideways drift from the arm or a wall
+		if (!o.grounded && --sl.t > 0) {
+			for (const b of o.bodies) Body.setVelocity(b, { x: 0, y: vel(b).y });
+			return;
+		}
+		o.slamming = null;
+		o.grace = 0; // the slam is not softened by a breather from an earlier stun
+		hurt(o, 24, o.torso, 0, 0, 12, o.torso.position, false);
+		fx.shake(18);
+		fx.burst(o.torso.position.x, o.torso.position.y, 30, "#ffd23f", 0, -1);
+		fx.popup({ x: o.torso.position.x, y: o.torso.position.y - 60, text: "SLAM!", size: 30, life: 50, max: 50, color: "#ffd23f" });
 	}
 
 	/* ---------- Hits ---------- */
@@ -1664,6 +1693,7 @@
 			for (const f of fighters) for (const b of f.bodies) addVel(b, push, 0);
 		}
 		Engine.update(engine, STEP * ts);
+		for (const f of fighters) if (f.slamming) landSlam(f);
 
 		for (const f of fighters) {
 			for (const b of f.bodies) {
