@@ -15,7 +15,10 @@
   function hasOpenPanel() { return el('more-dialog').open || el('return-files-dialog').open || !!window.PVZSaveRecovery?.isOpen(); }
   function showFailure(error, engine = false) {
     engineFailed = engineFailed || engine;
-    loadStatus.textContent = engine ? 'The game could not start. Retry to reload.' : 'The game could not download. Check your connection and retry.';
+    const detail=String(error?.message||error||'').replace(/\s+/g,' ').slice(0,160);
+    const heading=engine?'The game could not start.':'The game could not download.';
+    const recovery=engine?'Retry to reload.':'Check your connection and retry.';
+    loadStatus.textContent=detail?`${heading} ${detail} ${recovery}`:`${heading} ${recovery}`;
     loadStatus.classList.add('has-error'); loadStatus.style.display = 'block';
     el('retry-load').hidden = false;
     console.error(engine ? 'Game startup failed.' : 'Game bundle load failed.', error);
