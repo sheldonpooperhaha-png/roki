@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+		<meta name="theme-color" content="#15151b" />
+		<title>Ragdoll Archers</title>
+		<link rel="stylesheet" href="style.css" />
+	</head>
+	<body>
+		<main id="game" aria-label="Ragdoll Archers">
+			<canvas id="unity-canvas" tabindex="0"></canvas>
+			<div id="loading-cover" role="status" aria-live="polite">
+				<div class="loading-card">
+					<img class="game-icon" src="cover.jpg" alt="" />
+					<div class="loading-title">Ragdoll Archers</div>
+					<div class="progress-track"><div id="progress-fill"></div></div>
+					<div id="loading-message">Loading game…</div>
+				</div>
+			</div>
+		</main>
+		<script>
+			const buildUrl = ".";
+			const loaderUrl = `${buildUrl}/v11121212.js`;
+			const config = {
+				dataUrl: `${buildUrl}/6697b6deba8b617c67b69c55dcd07cb1.data.unityweb`,
+				frameworkUrl: `${buildUrl}/0be3c3ee7115b26e1ae28e643afdf1f2.js.unityweb`,
+				codeUrl: `${buildUrl}/b3397c29f6878557c1c614cbf9e196ea.wasm.unityweb`,
+				streamingAssetsUrl: "StreamingAssets",
+				companyName: "Ericetto",
+				productName: "Ragdoll Archers",
+				productVersion: "0.1",
+			};
+
+			const canvas = document.getElementById("unity-canvas");
+			const loadingCover = document.getElementById("loading-cover");
+			const progressFill = document.getElementById("progress-fill");
+			const loadingMessage = document.getElementById("loading-message");
+			const loader = document.createElement("script");
+			loader.src = loaderUrl;
+			loader.onload = () => {
+				createUnityInstance(canvas, config, (progress) => {
+					progressFill.style.width = `${Math.round(progress * 100)}%`;
+				}).then((instance) => {
+					window.unityInstance = instance;
+					loadingCover.remove();
+					canvas.focus();
+				}).catch((error) => {
+					console.error("Ragdoll Archers failed to start:", error);
+					loadingMessage.textContent = "The game could not start. Reload to try again.";
+				});
+			};
+			loader.onerror = () => {
+				loadingMessage.textContent = "The game files could not load. Reload to try again.";
+			};
+			document.body.appendChild(loader);
+			document.addEventListener("pointerdown", () => canvas.focus());
+		</script>
+	</body>
+</html>

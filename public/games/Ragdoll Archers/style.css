@@ -1,0 +1,83 @@
+* {
+	box-sizing: border-box;
+}
+
+html,
+body {
+	width: 100%;
+	height: 100%;
+	margin: 0;
+	overflow: hidden;
+	background: #15151b;
+}
+
+body {
+	font-family: Arial, Helvetica, sans-serif;
+}
+
+#game,
+#unity-canvas {
+	width: 100%;
+	height: 100%;
+}
+
+#game {
+	position: relative;
+	min-height: 100vh;
+	min-height: 100dvh;
+}
+
+#unity-canvas {
+	display: block;
+	border: 0;
+	outline: 0;
+	background: #15151b;
+	touch-action: none;
+}
+
+#loading-cover {
+	position: absolute;
+	inset: 0;
+	display: grid;
+	place-items: center;
+	background: #15151b;
+	color: #fff;
+}
+
+.loading-card {
+	width: min(360px, calc(100vw - 40px));
+	text-align: center;
+}
+
+.game-icon {
+	width: 92px;
+	height: 92px;
+	border-radius: 20px;
+}
+
+.loading-title {
+	margin: 18px 0 20px;
+	font-size: 20px;
+	font-weight: 700;
+}
+
+.progress-track {
+	height: 8px;
+	overflow: hidden;
+	border-radius: 999px;
+	background: #373740;
+}
+
+#progress-fill {
+	width: 0;
+	height: 100%;
+	border-radius: inherit;
+	background: #f4c643;
+	transition: width 120ms linear;
+}
+
+#loading-message {
+	margin-top: 12px;
+	color: #b9b9c3;
+	font-size: 13px;
+}
