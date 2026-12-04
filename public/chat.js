@@ -36,9 +36,11 @@
 	let lastLi = null;
 	let catchingUp = true; // the saved history sent when the page first connects isn't "unread"
 	let owners = new Set(); // lowercased usernames with the Owner tag (the server sends them)
+	let coowners = new Set(); // lowercased usernames with the Co-Owner tag
 	let amOwner = false; // Owners get Delete and Mute buttons on messages
 	let msgs = []; // what's on screen, so a deleted message can be taken out and the rest redrawn
 	const isOwner = (name) => owners.has(String(name).toLowerCase());
+	const isCoOwner = (name) => coowners.has(String(name).toLowerCase());
 
 	const timeFmt = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
 	const dayFmt = new Intl.DateTimeFormat(undefined, { weekday: "long", month: "long", day: "numeric" });
@@ -83,7 +85,7 @@
 		}
 		const grouped = lastShown && lastShown.name === m.name && m.at - lastShown.at < 3 * 60 * 1000;
 		const li = document.createElement("li");
-		li.className = `chat-msg ${mine ? "mine" : "theirs"} last` + (grouped ? "" : " first") + (live ? " new" : "") + (isOwner(m.name) ? " owner" : "");
+		li.className = `chat-msg ${mine ? "mine" : "theirs"} last` + (grouped ? "" : " first") + (live ? " new" : "") + (isOwner(m.name) ? " owner" : isCoOwner(m.name) ? " coowner" : "");
 		li.dataset.name = m.name;
 		li.dataset.id = String(m.id);
 		li.style.setProperty("--h", hue(m.name));
@@ -201,6 +203,7 @@
 			try {
 				const d = JSON.parse(e.data);
 				owners = new Set((d.owners || []).map((n) => String(n).toLowerCase()));
+				coowners = new Set((d.coowners || []).map((n) => String(n).toLowerCase()));
 				showPin(d.pinned || null);
 			} catch (err) {}
 			catchingUp = lastId === 0;

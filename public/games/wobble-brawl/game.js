@@ -2529,8 +2529,9 @@
 	fetch("/account/me", { cache: "no-store" })
 		.then((r) => (r.ok ? r.json() : null))
 		.then((d) => {
-			ownerView = !!(d && d.owner);
-			godView = ownerView && String((d && d.name) || "").toLowerCase() === "youssef";
+			// Owners and Co-Owners get the owner-only skins; GOD and True Form are for Co-Owners and youssef
+			ownerView = !!(d && (d.owner || d.coowner));
+			godView = !!(d && d.coowner) || (ownerView && String((d && d.name) || "").toLowerCase() === "youssef");
 			if (ownerView) renderShop();
 		})
 		.catch(() => {});

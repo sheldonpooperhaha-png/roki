@@ -306,6 +306,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 	clip-path: polygon(0 100%, 0 20%, 25% 55%, 50% 0, 75% 55%, 100% 20%, 100% 100%);
 }
 .chat-msg.owner .chat-avatar { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px #f5b83d; }
+.chat-msg.coowner .chat-avatar { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px #7fe3ff; }
 .chat-meta time { color: var(--muted); font-size: 11px; }
 .chat-bubble {
 	margin: 0; padding: 9px 14px; font-size: 15px; line-height: 1.42; white-space: pre-wrap; overflow-wrap: anywhere;
@@ -406,6 +407,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .admin-dot.on { background: #34d399; }
 .admin-badge { display: inline-block; margin: 2px 0 2px 6px; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 800; vertical-align: 1px; white-space: nowrap; }
 .admin-badge.owner { background: linear-gradient(135deg, #ffd56b, #f5a524); color: #3a2600; }
+.admin-badge.coowner { background: linear-gradient(135deg, #bff3ff, #5cc8e8); color: #03303d; }
 .admin-badge.banned { background: color-mix(in srgb, var(--danger) 22%, transparent); color: var(--danger); }
 .admin-badge.muted { background: color-mix(in srgb, #f5b83d 22%, transparent); color: color-mix(in srgb, #f5b83d 70%, var(--fg)); }
 .admin-actions { display: flex; flex-wrap: wrap; gap: 6px; }

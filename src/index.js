@@ -199,7 +199,7 @@ fastify.post("/account/signup", { bodyLimit: 2048 }, async (req, reply) => {
 
 fastify.get("/account/me", (req, reply) => {
 	reply.header("Cache-Control", "no-store");
-	return { name: req.user.name, owner: req.user.role === "owner" };
+	return { name: req.user.name, owner: req.user.role === "owner", coowner: req.user.role === "coowner" };
 });
 
 fastify.post("/account/password", { bodyLimit: 2048 }, async (req, reply) => {
@@ -305,7 +305,7 @@ fastify.get("/chat/stream", (req, reply) => {
 		Connection: "keep-alive",
 	});
 	const after = Number(req.headers["last-event-id"]) || 0;
-	let out = "retry: 3000\n\n" + sseEvent("ready", { after, owners: accounts.owners(), pinned: chat.pinned() });
+	let out = "retry: 3000\n\n" + sseEvent("ready", { after, owners: accounts.owners(), coowners: accounts.coowners(), pinned: chat.pinned() });
 	for (const m of chat.history(after)) out += sseEvent("msg", m, m.id);
 	out += sseEvent("live", {}); // everything after this is new
 	res.write(out);
@@ -457,6 +457,16 @@ admin("/admin/account/ban", async (req, reply) => {
 	if (!acct) return;
 	accounts.setBanned(acct.name, banned);
 	logAdmin(req, `${banned ? "banned" : "unbanned"} ${acct.name}`);
+	return { ok: true };
+});
+// Co-Owner tag: the Owner gives it to friends. Co-Owners get the owner-only skins (GOD and True Form too).
+admin("/admin/account/coowner", async (req, reply) => {
+	const on = bodyOf(req).coowner === true;
+	const acct = target(req, reply, { notSelf: "You can't change your own tag here." });
+	if (!acct) return;
+	if (acct.role === "owner") return reply.code(400).send({ error: "That account is an Owner. Owners can't be made Co-Owners." });
+	accounts.setRole(acct.name, on ? "coowner" : null);
+	logAdmin(req, `${on ? "made" : "removed"} ${acct.name} ${on ? "a Co-Owner" : "as Co-Owner"}`);
 	return { ok: true };
 });
 admin("/admin/account/owner", async (req, reply) => {

@@ -124,6 +124,7 @@
 			dot.title = a.online ? "Online now" : "Offline";
 			nameCell.append(dot, el("strong", "", a.name));
 			if (a.role === "owner") nameCell.append(badge("Owner", "owner"));
+			if (a.role === "coowner") nameCell.append(badge("Co-Owner", "coowner"));
 			if (a.banned) nameCell.append(badge("Banned", "banned"));
 			if (a.muted) nameCell.append(badge(a.mutedUntil ? `Muted until ${timeFmt.format(new Date(a.mutedUntil))}` : "Muted", "muted"));
 			const joined = el("td", "", a.created ? dateFmt.format(new Date(a.created)) : "—");
@@ -150,6 +151,7 @@
 				actions.append(actionBtn("Reset password", "reset", a.name));
 				actions.append(actionBtn(a.banned ? "Unban" : "Ban", a.banned ? "unban" : "ban", a.name, !a.banned));
 				actions.append(actionBtn(a.role === "owner" ? "Remove Owner" : "Make Owner", a.role === "owner" ? "unowner" : "owner", a.name));
+				if (a.role !== "owner") actions.append(actionBtn(a.role === "coowner" ? "Remove Co-Owner" : "Make Co-Owner", a.role === "coowner" ? "uncoowner" : "coowner", a.name));
 				actions.append(actionBtn("Delete", "delete", a.name, true));
 			}
 			tr.append(nameCell, joined, seen, actionsCell);
@@ -306,6 +308,8 @@
 			unban: ["/admin/account/ban", { name, banned: false }, `${name} can log in again.`],
 			owner: ["/admin/account/owner", { name, owner: true }, `${name} is now an Owner.`],
 			unowner: ["/admin/account/owner", { name, owner: false }, `${name} isn't an Owner anymore.`],
+			coowner: ["/admin/account/coowner", { name, coowner: true }, `${name} is now a Co-Owner.`],
+			uncoowner: ["/admin/account/coowner", { name, coowner: false }, `${name} isn't a Co-Owner anymore.`],
 			delete: ["/admin/account/delete", { name }, `${name}'s account is deleted.`],
 		};
 		const [path, body, done] = calls[act];

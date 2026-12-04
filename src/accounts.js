@@ -66,7 +66,7 @@ export function createAccounts({ file = null, secret, now = Date.now, maxAccount
 				if (u && validName(u.name) && k === u.name.toLowerCase() && u.salt && u.hash) {
 					// Keep a newer "last seen" this process has in memory but hasn't saved yet
 					const seen = Math.max(Number(u.seen) || 0, users[k]?.seen || 0) || undefined;
-					next[k] = { ...u, seen, v: Number(u.v) || 1, role: u.role === "owner" ? "owner" : undefined, banned: u.banned === true || undefined };
+					next[k] = { ...u, seen, v: Number(u.v) || 1, role: u.role === "owner" || u.role === "coowner" ? u.role : undefined, banned: u.banned === true || undefined };
 				}
 			}
 			users = next;
@@ -154,16 +154,21 @@ export function createAccounts({ file = null, secret, now = Date.now, maxAccount
 			save();
 			return true;
 		},
-		// Usernames with the Owner tag (only the server's accounts tool can give it)
+		// Usernames with the Owner tag (only the Owner can give it)
 		owners() {
 			maybeReload();
 			return Object.values(users).filter((u) => u.role === "owner").map((u) => u.name);
+		},
+		// Usernames with the Co-Owner tag (the Owner gives it). A person has one tag at a time.
+		coowners() {
+			maybeReload();
+			return Object.values(users).filter((u) => u.role === "coowner").map((u) => u.name);
 		},
 		setRole(name, role) {
 			sync();
 			const u = users[String(name).toLowerCase()];
 			if (!u) return false;
-			if (role === "owner") u.role = "owner";
+			if (role === "owner" || role === "coowner") u.role = role;
 			else delete u.role;
 			save();
 			return true;

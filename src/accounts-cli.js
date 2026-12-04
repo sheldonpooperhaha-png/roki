@@ -3,6 +3,7 @@
 //   reset NAME      asks for a new password for NAME (logs them out everywhere)
 //   delete NAME     removes NAME's account
 //   owner NAME      gives NAME the Owner tag in Chat (unowner NAME takes it away)
+//   coowner NAME    gives NAME the Co-Owner tag (uncoowner NAME takes it away)
 // ROKI notices the change within a few seconds; no restart needed.
 import { fileURLToPath } from "node:url";
 import { join } from "node:path";
@@ -81,9 +82,13 @@ if (cmd === "list") {
 	const ok = accounts.setRole(name, cmd === "owner" ? "owner" : null);
 	console.log(!ok ? "No account with that username." : cmd === "owner" ? `${name} is now an Owner.` : `${name} isn't an Owner anymore.`);
 	process.exit(ok ? 0 : 1);
+} else if ((cmd === "coowner" || cmd === "uncoowner") && name) {
+	const ok = accounts.setRole(name, cmd === "coowner" ? "coowner" : null);
+	console.log(!ok ? "No account with that username." : cmd === "coowner" ? `${name} is now a Co-Owner.` : `${name} isn't a Co-Owner anymore.`);
+	process.exit(ok ? 0 : 1);
 } else if (cmd === "delete" && name) {
 	console.log(accounts.remove(name) ? `Deleted ${name}.` : "No account with that username.");
 } else {
-	console.log("Usage: list | reset NAME | delete NAME | owner NAME | unowner NAME");
+	console.log("Usage: list | reset NAME | delete NAME | owner NAME | unowner NAME | coowner NAME | uncoowner NAME");
 	process.exit(1);
 }
