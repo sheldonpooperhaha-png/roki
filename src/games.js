@@ -2,10 +2,19 @@
 // A game is either a folder with an index.html inside, or a single .html file.
 // For a picture, add cover.png / .jpg / .webp / .gif / .svg inside the folder,
 // or an image with the same name next to a single file (snake.html + snake.png).
-import { readdirSync, existsSync } from "node:fs";
+import { readdirSync, existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 const COVER_EXTS = [".png", ".jpg", ".jpeg", ".webp", ".gif", ".svg"];
+
+function pokiCover(dir) {
+	try {
+		const url = new URL(readFileSync(join(dir, "cover.url"), "utf8").trim());
+		return url.protocol === "https:" && url.hostname === "img.poki-cdn.com" ? url.href : null;
+	} catch {
+		return null;
+	}
+}
 
 // "star-catcher" -> "Star Catcher"
 export function gameName(s) {
@@ -32,8 +41,9 @@ export function listGames(gamesPath) {
 			const dir = join(gamesPath, e.name);
 			if (!existsSync(join(dir, "index.html"))) continue;
 			const enc = encodeURIComponent(e.name);
-			const cover = COVER_EXTS.map((x) => "cover" + x).find((f) => existsSync(join(dir, f)));
-			games.push({ id: e.name, name: gameName(e.name), url: `/games/${enc}/`, cover: cover ? `/games/${enc}/${cover}` : null });
+			const coverFile = COVER_EXTS.map((x) => "cover" + x).find((f) => existsSync(join(dir, f)));
+			const cover = coverFile ? `/games/${enc}/${coverFile}` : pokiCover(dir);
+			games.push({ id: e.name, name: gameName(e.name), url: `/games/${enc}/`, cover });
 		} else if (e.isFile() && /\.html?$/i.test(e.name)) {
 			const base = e.name.replace(/\.html?$/i, "");
 			if (!base || base.toLowerCase() === "index") continue;
