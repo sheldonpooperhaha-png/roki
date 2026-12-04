@@ -12,6 +12,41 @@ const uploadSaveImportInput=document.getElementById('upload-save-import-input'),
 let runtimeReloadScheduled=false;
 function refreshUI(){}
 
+async function writeBundleFile(path, file) {
+  const FS=Module.FS,target='/'+path;
+  if(!file||typeof file.stream!=='function'||typeof FS.open!=='function'||typeof FS.write!=='function'||typeof FS.close!=='function') {
+    FS.writeFile(target,new Uint8Array(await file.arrayBuffer()));
+    return;
+  }
+  const handle=FS.open(target,'w');
+  let reader=null,written=0,nextYield=1048576;
+  try {
+    reader=file.stream().getReader();
+    while(true) {
+      const {value,done}=await reader.read();
+      if(done)break;
+      const chunk=value instanceof Uint8Array?value:new Uint8Array(value);
+      let offset=0;
+      while(offset<chunk.byteLength) {
+        const count=FS.write(handle,chunk,offset,chunk.byteLength-offset);
+        if(!Number.isInteger(count)||count<=0)throw new Error('A game file could not be written completely.');
+        offset+=count;written+=count;
+      }
+      if(written>=nextYield) {
+        nextYield=written+1048576;
+        await new Promise(resolve=>setTimeout(resolve,0));
+      }
+    }
+    if(written!==file.size)throw new Error('A game file could not be written completely.');
+  } catch(error) {
+    if(reader)try{await reader.cancel(error);}catch(_){}
+    throw error;
+  } finally {
+    if(reader)try{reader.releaseLock();}catch(_){}
+    FS.close(handle);
+  }
+}
+
 function resizeCanvas(){var e=document.getElementById("canvas"),t=document.getElementById("canvas-container"),n=t.clientWidth,a=t.clientHeight,o=Math.min(n/e.width,a/e.height);e.style.width=Math.floor(e.width*o)+"px",e.style.height=Math.floor(e.height*o)+"px"}function canSyncSaves(){return savesMounted&&Module.FS&&"function"==typeof Module.FS.syncfs}let saveMountReady=false;
 async function ensureSaveFsReady(){
   if(!saveFsReadyPromise){
@@ -56,7 +91,7 @@ async function syncSaves(){
 function syncSavesInBackground(){
   void syncSaves().catch(error=>console.warn('IDBFS background persist error:',error));
 }
-function startSaveAutosync(){null===saveSyncIntervalId&&(saveSyncIntervalId=window.setInterval(()=>{syncSavesInBackground()},5e3))}async function startGame(){dropZone.classList.remove("ready"),dropZone.classList.add("loading"),dropZone.style.pointerEvents="none",loadStatus.style.display="block",loadStatus.classList.remove("has-error");try{loadStatus.textContent="Loading game…",await window.moduleReadyPromise;const e=Array.from(collectedFiles.entries());let t=0;const n=e.reduce((e,[,t])=>e+t.size,0);for(let a=0;a<e.length;a++){const[o,s]=e[a];loadStatus.textContent="Loading game files… "+(a+1)+"/"+e.length+", "+(t/1048576).toFixed(1)+"/"+(n/1048576).toFixed(1)+" MiB";const r=new Uint8Array(await s.arrayBuffer()),i=o.split("/");let l="/";for(let e=0;e<i.length-1;e++){l+=("/"===l?"":"/")+i[e];try{Module.FS.mkdir(l)}catch(e){}}Module.FS.writeFile("/"+o,r),t+=s.size,(a+1)%4==0&&await new Promise(e=>setTimeout(e,0))}loadStatus.textContent="Restoring saved data…",await ensureSaveFsReady(),await window.beforePvZStart?.(),document.body.classList.remove("upload-mode"),document.body.classList.add("game-mode"),document.getElementById("upload-screen").style.display="none",document.getElementById("game-viewport").style.display="flex",resizeCanvas(),window.addEventListener("resize",resizeCanvas),loadStatus.style.display="none",gameStarted=!0,lastSaveSyncAt=Date.now(),startSaveAutosync(),Module.callMain([])}catch(e){gameStarted=false;console.error("Failed to start game:",e),loadStatus.textContent="Error: "+(e.message||e),loadStatus.classList.add("has-error"),document.getElementById("game-viewport").style.display="none",document.getElementById("upload-screen").style.display="",document.body.classList.remove("game-mode"),document.body.classList.add("upload-mode"),dropZone.classList.remove("loading"),dropZone.classList.add("ready"),dropZone.style.pointerEvents=""}}function collectSaveFiles(e){const t=[];let n;try{n=Module.FS.readdir(e)}catch(e){return t}for(const a of n){if("."===a||".."===a)continue;const n=e+"/"+a,o=Module.FS.stat(n);Module.FS.isDir(o.mode)?t.push(...collectSaveFiles(n)):t.push(n)}return t}async function exportSaves(){
+function startSaveAutosync(){null===saveSyncIntervalId&&(saveSyncIntervalId=window.setInterval(()=>{syncSavesInBackground()},5e3))}async function startGame(){dropZone.classList.remove("ready"),dropZone.classList.add("loading"),dropZone.style.pointerEvents="none",loadStatus.style.display="block",loadStatus.classList.remove("has-error");try{loadStatus.textContent="Loading game…",await window.moduleReadyPromise;const e=Array.from(collectedFiles.entries());let t=0;const n=e.reduce((e,[,t])=>e+t.size,0);for(let a=0;a<e.length;a++){const[o,s]=e[a];loadStatus.textContent="Loading game files… "+(a+1)+"/"+e.length+", "+(t/1048576).toFixed(1)+"/"+(n/1048576).toFixed(1)+" MiB";const i=o.split("/");let l="/";for(let e=0;e<i.length-1;e++){l+=("/"===l?"":"/")+i[e];try{Module.FS.mkdir(l)}catch(e){}}await writeBundleFile(o,s),t+=s.size,(a+1)%4==0&&await new Promise(e=>setTimeout(e,0))}loadStatus.textContent="Restoring saved data…",await ensureSaveFsReady(),await window.beforePvZStart?.(),document.body.classList.remove("upload-mode"),document.body.classList.add("game-mode"),document.getElementById("upload-screen").style.display="none",document.getElementById("game-viewport").style.display="flex",resizeCanvas(),window.addEventListener("resize",resizeCanvas),loadStatus.style.display="none",gameStarted=!0,lastSaveSyncAt=Date.now(),startSaveAutosync(),Module.callMain([])}catch(e){gameStarted=false;console.error("Failed to start game:",e),loadStatus.textContent="Error: "+(e.message||e),loadStatus.classList.add("has-error"),document.getElementById("game-viewport").style.display="none",document.getElementById("upload-screen").style.display="",document.body.classList.remove("game-mode"),document.body.classList.add("upload-mode"),dropZone.classList.remove("loading"),dropZone.classList.add("ready"),dropZone.style.pointerEvents=""}}function collectSaveFiles(e){const t=[];let n;try{n=Module.FS.readdir(e)}catch(e){return t}for(const a of n){if("."===a||".."===a)continue;const n=e+"/"+a,o=Module.FS.stat(n);Module.FS.isDir(o.mode)?t.push(...collectSaveFiles(n)):t.push(n)}return t}async function exportSaves(){
   const button=document.getElementById('save-export-btn');
   const previous=button.textContent;
   button.disabled=true;button.textContent='Exporting…';
