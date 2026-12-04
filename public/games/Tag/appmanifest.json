@@ -1,0 +1,10 @@
+{
+  "name": "tag",
+  "short_name": "tag",
+  "description": "jet",
+  "start_url": "index.html",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#ffffff",
+  "icons": []
+}
