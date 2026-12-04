@@ -84,6 +84,7 @@
 		{ id: "owner_gojo", name: "Gojo", price: 0, ownerOnly: true, color: "#8fd3ff", dark: "#3a7fbf", look: "spiky", hat: "#f2f2f8" },
 		{ id: "owner_sukuna", name: "Sukuna", price: 0, ownerOnly: true, color: "#d7262e", dark: "#7a0f0f", look: "tattoos", hat: "#1b1d2e" },
 		{ id: "owner_god", name: "GOD", price: 0, ownerOnly: true, godOnly: true, orb: true, fused: true, color: "#fff3b0", dark: "#c99a06", look: "plain", perk: { hp: 780, power: 1.5, speed: -0.043, knock: 1.6, regen: 2 } },
+		{ id: "owner_toaa", name: "TOAA", price: 0, ownerOnly: true, ownerRoleOnly: true, color: "#1a1626", dark: "#050408", look: "crown", hat: "#ffd23f", scale: 1.7, perk: { hp: 620, power: 1.7, speed: 0.1, knock: 1.8, regen: 1 } },
 		{ id: "owner_true", name: "True Form", price: 0, ownerOnly: true, godOnly: true, trueForm: true, color: "#2b1d4d", dark: "#0d0a1f", look: "crown", hat: "#ffd23f", scale: 2, perk: { hp: 1400, power: 2, knock: 2.5, regen: 4 } },
 	];
 	// Skin perks apply in solo levels only, so duels stay even
@@ -1246,11 +1247,13 @@
 	}
 
 	// Set from ROKI's account check at startup: true only for an account with the Owner tag
-	let ownerView = false;
-	let godView = false; // the GOD skin is for the account named youssef only
+	let ownerView = false; // Owner or Co-Owner tag
+	let ownerRole = false; // the Owner tag itself (not Co-Owner)
+	let godView = false; // GOD and True Form: Co-Owners, and the Owner named youssef
+	const canUseSkin = (k) => (!k.ownerOnly || ownerView) && (!k.godOnly || godView) && (!k.ownerRoleOnly || ownerRole);
 	const skinById = (id) => {
 		const k = SKINS.find((s) => s.id === id) || SKINS[0];
-		return (k.ownerOnly && !ownerView) || (k.godOnly && !godView) ? SKINS[0] : k;
+		return canUseSkin(k) ? k : SKINS[0];
 	};
 	// The solo player: the base fighter with the equipped skin's perks added
 	function humanFor(skin, name) {
@@ -2497,10 +2500,11 @@
 	function renderShop() {
 		$("shop-coins").textContent = `${save.coins} coins`;
 		$("shop-weapons").replaceChildren(shopItem("weapon", null, "Fists", 0), ...WEAPON_IDS.map((id) => shopItem("weapon", id, WEAPONS[id].name, WEAPONS[id].price, WEAPONS[id].note)));
-		const visible = SKINS.filter((k) => !k.ownerOnly || (ownerView && (!k.godOnly || godView)));
+		const visible = SKINS.filter(canUseSkin);
 		$("shop-skins").replaceChildren(...visible.map((k) => {
 			const extra = perkText(k.perk);
-			return shopItem("skin", k.id, k.name, k.price, k.ownerOnly ? (k.godOnly ? "Youssef only" : "Owner only") + (extra ? " · " + extra : "") : k.perk);
+			const label = k.ownerRoleOnly ? "Owner only" : "Owner & Co-Owner only";
+			return shopItem("skin", k.id, k.name, k.price, k.ownerOnly ? label + (extra ? " · " + extra : "") : k.perk);
 		}));
 	}
 
@@ -2531,6 +2535,7 @@
 		.then((d) => {
 			// Owners and Co-Owners get the owner-only skins; GOD and True Form are for Co-Owners and youssef
 			ownerView = !!(d && (d.owner || d.coowner));
+			ownerRole = !!(d && d.owner);
 			godView = !!(d && d.coowner) || (ownerView && String((d && d.name) || "").toLowerCase() === "youssef");
 			if (ownerView) renderShop();
 		})
