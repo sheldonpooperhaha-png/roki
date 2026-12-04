@@ -84,7 +84,7 @@
 		{ id: "owner_gojo", name: "Gojo", price: 0, ownerOnly: true, color: "#8fd3ff", dark: "#3a7fbf", look: "spiky", hat: "#f2f2f8" },
 		{ id: "owner_sukuna", name: "Sukuna", price: 0, ownerOnly: true, color: "#d7262e", dark: "#7a0f0f", look: "tattoos", hat: "#1b1d2e" },
 		{ id: "owner_god", name: "GOD", price: 0, ownerOnly: true, godOnly: true, orb: true, fused: true, color: "#fff3b0", dark: "#c99a06", look: "plain", perk: { hp: 780, power: 1.5, speed: -0.043, knock: 1.6, regen: 2 } },
-		{ id: "owner_toaa", name: "TOAA", price: 0, ownerOnly: true, ownerRoleOnly: true, color: "#1a1626", dark: "#050408", look: "crown", hat: "#ffd23f", scale: 2.1, perk: { hp: 1600, power: 2.5, speed: 0.1, knock: 3, regen: 5 } }, // the strongest skin: beats True Form
+		{ id: "owner_toaa", name: "TOAA", price: 0, ownerOnly: true, ownerRoleOnly: true, color: "#1a1626", dark: "#050408", look: "crown", hat: "#ffd23f", scale: 2.1, ability: "push", perk: { hp: 1600, power: 2.5, speed: 0.1, knock: 3, regen: 5 } }, // the strongest skin: beats True Form
 		{ id: "owner_true", name: "True Form", price: 0, ownerOnly: true, godOnly: true, trueForm: true, color: "#2b1d4d", dark: "#0d0a1f", look: "crown", hat: "#ffd23f", scale: 2, perk: { hp: 1400, power: 2, knock: 2.5, regen: 4 } },
 	];
 	// Skin perks apply in solo levels only, so duels stay even
@@ -934,6 +934,7 @@
 		{ id: "launch", name: "Launch", cool: 420 },
 		{ id: "fortify", name: "Fortify", cool: 480 },
 		{ id: "rally", name: "Rally", cool: 480 },
+		{ id: "push", name: "Push", cool: 480 }, // TOAA: shoves every nearby fighter away from him, in all directions
 	];
 	const abilityById = (id) => ABILITIES.find((a) => a.id === id) || BOSS_ABILITIES.find((a) => a.id === id) || null;
 	const abilityFor = (id) => {
@@ -999,6 +1000,15 @@
 		if (a.id === "launch") for (const e of foes(360)) { for (const b of e.bodies) addVel(b, 0, -18); e.stun = Math.max(e.stun, 40); }
 		if (a.id === "fortify") { f.shieldT = 180; f.hp = Math.min(f.maxHp, f.hp + 20); }
 		if (a.id === "rally") f.hp = Math.min(f.maxHp, f.hp + 40);
+		if (a.id === "push") {
+			for (const e of foes(520)) {
+				const dx = e.head.position.x - f.head.position.x, dy = e.head.position.y - f.head.position.y;
+				const d = Math.hypot(dx, dy) || 1;
+				for (const b of e.bodies) addVel(b, (dx / d) * 16, (dy / d) * 16 - 2);
+				e.stun = Math.max(e.stun, 40);
+			}
+			fx.burst(f.torso.position.x, f.torso.position.y, 30, "#ffd23f", 0, 0);
+		}
 		if (a.id === "rage") {
 			if (!(f.rageT > 0)) f.basePower = f.power; // remember the power to go back to
 			f.power = f.basePower * 1.6;
