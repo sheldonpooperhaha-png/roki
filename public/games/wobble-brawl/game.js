@@ -84,7 +84,7 @@
 		{ id: "owner_gojo", name: "Gojo", price: 0, ownerOnly: true, color: "#8fd3ff", dark: "#3a7fbf", look: "spiky", hat: "#f2f2f8" },
 		{ id: "owner_sukuna", name: "Sukuna", price: 0, ownerOnly: true, color: "#d7262e", dark: "#7a0f0f", look: "tattoos", hat: "#1b1d2e" },
 		{ id: "owner_god", name: "GOD", price: 0, ownerOnly: true, godOnly: true, orb: true, fused: true, color: "#fff3b0", dark: "#c99a06", look: "plain", perk: { hp: 780, power: 1.5, speed: -0.043, knock: 1.6, regen: 2 } },
-		{ id: "owner_toaa", name: "TOAA", price: 0, ownerOnly: true, ownerRoleOnly: true, color: "#1a1626", dark: "#050408", look: "crown", hat: "#ffd23f", scale: 1.7, perk: { hp: 620, power: 1.7, speed: 0.1, knock: 1.8, regen: 1 } },
+		{ id: "owner_toaa", name: "TOAA", price: 0, ownerOnly: true, ownerRoleOnly: true, color: "#1a1626", dark: "#050408", look: "crown", hat: "#ffd23f", scale: 2.1, perk: { hp: 1600, power: 2.5, speed: 0.1, knock: 3, regen: 5 } }, // the strongest skin: beats True Form
 		{ id: "owner_true", name: "True Form", price: 0, ownerOnly: true, godOnly: true, trueForm: true, color: "#2b1d4d", dark: "#0d0a1f", look: "crown", hat: "#ffd23f", scale: 2, perk: { hp: 1400, power: 2, knock: 2.5, regen: 4 } },
 	];
 	// Skin perks apply in solo levels only, so duels stay even
