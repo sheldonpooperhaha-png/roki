@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "id": "sha256:b468b22439430ca4a36035b886a74bd831a86b2a1a36c39d3203396f5b75d093",
-  "totalBytes": 45462524,
+  "id": "sha256:f7a12c45d1e0ade1db1529b6404fe8210e6108e86a26412f86011a4340dc9f4d",
+  "totalBytes": 45462461,
   "files": [
     {
       "path": "main.pak",
@@ -42,37 +42,37 @@
     },
     {
       "path": "properties/Layout.xml",
-      "size": 584,
-      "sha256": "41112aab62a796e9fe90c0654c127a8f2e053f3cc2ab6ac35aa3f8a99ab5578c",
+      "size": 574,
+      "sha256": "f0ca6ddb366b2ac84b9ba13eed8e680dcad4f0f26a4b00254aa8a6344dc857d7",
       "parts": [
         {
           "url": "./properties/Layout.xml",
-          "size": 584,
-          "sha256": "41112aab62a796e9fe90c0654c127a8f2e053f3cc2ab6ac35aa3f8a99ab5578c"
+          "size": 574,
+          "sha256": "f0ca6ddb366b2ac84b9ba13eed8e680dcad4f0f26a4b00254aa8a6344dc857d7"
         }
       ]
     },
     {
       "path": "properties/default.xml",
-      "size": 2570,
-      "sha256": "4a051495830ca117435c2972dda5af7a4355d33964d904c335eb140dcf2e904c",
+      "size": 2532,
+      "sha256": "f671f15d82649483b643a91d57c9ec3428ae1f1fd91bdf0102c7feb7f900fa4a",
       "parts": [
         {
           "url": "./properties/default.xml",
-          "size": 2570,
-          "sha256": "4a051495830ca117435c2972dda5af7a4355d33964d904c335eb140dcf2e904c"
+          "size": 2532,
+          "sha256": "f671f15d82649483b643a91d57c9ec3428ae1f1fd91bdf0102c7feb7f900fa4a"
         }
       ]
     },
     {
       "path": "properties/partner.xml",
-      "size": 667,
-      "sha256": "4e7ff623b419e36feb578eaccb5e80b838290b01c2d2ae282a0648cecbd80290",
+      "size": 652,
+      "sha256": "58c9c3a1a1ffc5ffd60caac4258fc274948f4fca17206dfc40d5af9f9c5d2dbe",
       "parts": [
         {
           "url": "./properties/partner.xml",
-          "size": 667,
-          "sha256": "4e7ff623b419e36feb578eaccb5e80b838290b01c2d2ae282a0648cecbd80290"
+          "size": 652,
+          "sha256": "58c9c3a1a1ffc5ffd60caac4258fc274948f4fca17206dfc40d5af9f9c5d2dbe"
         }
       ]
     },
