@@ -1,4 +1,0 @@
-Official playable embed: https://1games.io/embed/slope-2?pub_id=&preroll=0
-Publisher page and cover art: https://1games.io/slope-2
-This folder opens the publisher-hosted version; game code is served by 1Games.io.
-

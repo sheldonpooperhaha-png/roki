@@ -1,4 +1,0 @@
-Official source: https://github.com/ncase/wbwwb
-Original game by Nicky Case: https://ncase.itch.io/wbwwb
-The author releases the game's code and original art as public domain / CC0. The official README.md is included with third-party code and sound credits, including attribution notes for CC BY sound assets.
-Official thumbnail: https://ncase.itch.io/wbwwb

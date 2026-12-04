@@ -1,4 +1,0 @@
-Official playable embed: https://www.y8.com/embed/slope
-Publisher page and cover art: https://www.y8.com/games/slope/unity3d
-This folder opens the publisher-hosted version; game code is served by Y8.
-
