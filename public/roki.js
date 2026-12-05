@@ -525,27 +525,21 @@
 		btn.type = "button";
 		btn.className = "art-tile";
 		btn.title = label;
-		const blur = document.createElement("span");
-		blur.className = "art-blur";
-		blur.setAttribute("aria-hidden", "true");
 		const img = new Image();
 		img.className = "art-img";
 		img.alt = "";
 		img.decoding = "async";
 		img.loading = "lazy";
 		img.onload = () => {
-			// Wide pictures (most link previews) fit inside the square, on a blurred copy of themselves
-			if (img.naturalWidth > img.naturalHeight * 1.2) {
-				btn.classList.add("wide");
-				blur.style.backgroundImage = `url("${img.src}")`;
-			}
+			// Keep wide pictures uncropped and unblurred inside the square tile.
+			if (img.naturalWidth > img.naturalHeight * 1.2) btn.classList.add("wide");
 		};
 		img.onerror = () => onFail(btn);
 		img.src = src;
 		const name = document.createElement("span");
 		name.className = "art-name";
 		name.textContent = label;
-		btn.append(blur, img, name);
+		btn.append(img, name);
 		return btn;
 	}
 	function onlineGameTile(app) {
