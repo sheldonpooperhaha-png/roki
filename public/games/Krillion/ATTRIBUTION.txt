@@ -1,0 +1,3 @@
+Krillion game files are rehosted here with permission.
+Original project: https://github.com/sammypars/Krillion
+Original game page: https://sammypars.github.io/Krillion/
