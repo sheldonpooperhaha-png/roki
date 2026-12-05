@@ -480,8 +480,8 @@ admin("/admin/account/owner", async (req, reply) => {
 
 // The Games page asks for this list (see src/games.js). It's locked like everything else.
 fastify.get("/game-covers/fireboy-watergirl.webp", (req, reply) => {
-	reply.header("Cache-Control", "public, max-age=86400");
-	return reply.sendFile("games/fireboy-watergirl-cover.webp");
+	reply.header("Cache-Control", "no-store");
+	return reply.type("image/webp").send(readFileSync(join(gamesPath, "fireboy-watergirl-cover.webp")));
 });
 
 fastify.get("/games/list.json", async (req, reply) => {
