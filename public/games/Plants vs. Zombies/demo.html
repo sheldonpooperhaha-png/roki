@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <title>Plants vs. Zombies</title>
+  <style>
+    :root { color-scheme: dark; font-family: system-ui, sans-serif; }
+    * { box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: #000; }
+    #game { position: fixed; inset: 0; display: grid; place-items: center; background: #000; }
+    ruffle-player { display: block; width: 100%; height: 100%; background: #000; }
+    #fullscreen {
+      position: fixed; z-index: 5; top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right));
+      border: 1px solid #ffffff55; border-radius: 10px; padding: 10px 14px; color: #fff;
+      background: #111c; font: 600 14px/1 system-ui, sans-serif; cursor: pointer;
+    }
+    #fullscreen:hover { background: #333e; }
+    #status { position: fixed; inset: 0; display: grid; place-items: center; padding: 24px; color: #fff; text-align: center; pointer-events: none; }
+    #status:empty { display: none; }
+    #status.error { color: #ffb3a8; background: #000c; pointer-events: auto; }
+    :fullscreen #fullscreen { top: max(18px, env(safe-area-inset-top)); right: max(18px, env(safe-area-inset-right)); }
+  </style>
+  <script>
+    window.RufflePlayer = window.RufflePlayer || {};
+    window.RufflePlayer.config = {
+      publicPath: "./ruffle/",
+      autoplay: "on",
+      unmuteOverlay: "hidden",
+      showSwfDownload: false,
+      scale: "showAll",
+      forceScale: true,
+      quality: "best",
+      letterbox: "on",
+      backgroundColor: "#000000"
+    };
+  </script>
+  <script src="./ruffle/ruffle.min.js"></script>
+</head>
+<body>
+  <main id="game" aria-label="Plants vs. Zombies game"></main>
+  <button id="fullscreen" type="button" aria-label="Enter full screen">Full screen</button>
+  <div id="status" role="status" aria-live="polite">Loading Plants vs. Zombies…</div>
+  <script>
+    const game = document.getElementById("game");
+    const status = document.getElementById("status");
+    const fullscreenButton = document.getElementById("fullscreen");
+
+    function updateFullscreenLabel() {
+      const active = Boolean(document.fullscreenElement);
+      fullscreenButton.textContent = active ? "Exit full screen" : "Full screen";
+      fullscreenButton.setAttribute("aria-label", active ? "Exit full screen" : "Enter full screen");
+    }
+
+    fullscreenButton.addEventListener("click", async () => {
+      try {
+        if (document.fullscreenElement) await document.exitFullscreen();
+        else await document.documentElement.requestFullscreen();
+      } catch (error) {
+        status.textContent = "Full screen is unavailable in this browser. Try the browser’s full screen key.";
+        status.classList.add("error");
+      }
+    });
+    document.addEventListener("fullscreenchange", updateFullscreenLabel);
+
+    (async () => {
+      try {
+        const ruffle = window.RufflePlayer?.newest();
+        if (!ruffle) throw new Error("The local Ruffle player did not load.");
+        const player = ruffle.createPlayer();
+        player.style.width = "100%";
+        player.style.height = "100%";
+        game.appendChild(player);
+        await player.ruffle().load("./pvz_9_15.swf");
+        status.textContent = "";
+      } catch (error) {
+        status.textContent = `Could not start the game: ${error.message || error}`;
+        status.classList.add("error");
+        console.error(error);
+      }
+    })();
+  </script>
+</body>
+</html>
