@@ -8,7 +8,7 @@
 <style>
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#080808}
 #game{position:fixed;inset:0;display:grid;place-items:center}
-ruffle-player{width:min(100vw,166.667vh);height:min(100vh,60vw);background:#000}
+ruffle-player{width:min(100vw,166.667vh);height:min(100vh,60vw);max-width:100vw;max-height:100vh;background:#080808}
 </style>
 <script src="../_shared/ruffle/ruffle.js"></script>
 </head>
@@ -20,7 +20,7 @@ window.addEventListener("DOMContentLoaded",()=>{
  const host=document.getElementById("game");
  if(!api){host.textContent="Ruffle could not start.";return;}
  const player=api.createPlayer();
- player.style.width="100%";player.style.height="100%";
+ player.config={backgroundColor:"#080808",letterbox:"on",scale:"showAll"};
  host.appendChild(player);
  player.ruffle().load("Escaping the Prison.swf");
 });
