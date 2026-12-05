@@ -1,0 +1,2 @@
+Upstream package: https://github.com/Reider71164/Astral-Games/tree/main/storage/gxmes/fireboywatergirl1
+Local files include HTML, JavaScript, the Waflash runtime, and SWF game data. The entry page points to the bundled SWF.

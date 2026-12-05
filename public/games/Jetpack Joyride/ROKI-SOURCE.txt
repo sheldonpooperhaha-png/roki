@@ -1,0 +1,2 @@
+Upstream package: https://github.com/Reider71164/Astral-Games/tree/main/storage/gxmes/jetpackjoyride
+Local files include the Phaser runtime, game scripts, images, audio, and CSS.

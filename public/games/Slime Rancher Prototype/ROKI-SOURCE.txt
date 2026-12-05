@@ -1,0 +1,2 @@
+Upstream package: https://github.com/web-ports/slime-ranchers
+The upstream repository does not publish a redistribution license. This local build is included based on the user's stated game license. The HTML references local Unity build parts and a bundled jQuery file.
