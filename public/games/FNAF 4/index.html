@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="google" content="notranslate">
+  <title>Five Nights at Freddy's 4</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <div id="game-shell"><canvas id="MMFCanvas" width="1280" height="720">Your browser does not support canvas.</canvas></div>
+  <section id="progress-container" aria-live="polite">
+    <div>Downloading game data <span id="download-text">0%</span></div>
+    <div class="progress-track"><div id="download-bar" class="progress-bar download"></div></div>
+    <div>Preparing game <span id="extract-text">0%</span></div>
+    <div class="progress-track"><div id="extract-bar" class="progress-bar extract"></div></div>
+  </section>
+  <section id="game-error" role="alert" hidden></section>
+  <script src="./jszip.min.js"></script>
+  <script src="./main.js"></script>
+</body>
+</html>

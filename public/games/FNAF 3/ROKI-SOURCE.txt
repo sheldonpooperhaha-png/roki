@@ -1,0 +1,5 @@
+UGS game package source: https://github.com/bubblfan/fnaf/tree/main/3
+The launch page and game assets are stored locally in this folder. The loader uses local JSZip, local runtime files, and local split resource archives; it does not request jsDelivr or cdnjs at play time.
+
+The upstream repository README describes these as unofficial fan builds and credits https://github.com/irv77/hd_fnaf as the original source.
+
