@@ -1,0 +1,2 @@
+SWF source: https://github.com/selenite-cc/flasharchive/tree/187e8105c2afdd4dc1c49d36c840e933bef695dc
+Flash emulation: locally hosted Ruffle from public/games/_shared/ruffle.

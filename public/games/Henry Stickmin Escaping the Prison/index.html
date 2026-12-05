@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#111">
+<title>Henry Stickmin: Escaping the Prison</title>
+<style>
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#080808}
+#game{position:fixed;inset:0;display:grid;place-items:center}
+ruffle-player{width:min(100vw,166.667vh);height:min(100vh,60vw);background:#000}
+</style>
+<script src="../_shared/ruffle/ruffle.js"></script>
+</head>
+<body>
+<div id="game"></div>
+<script>
+window.addEventListener("DOMContentLoaded",()=>{
+ const api=window.RufflePlayer&&window.RufflePlayer.newest&&window.RufflePlayer.newest();
+ const host=document.getElementById("game");
+ if(!api){host.textContent="Ruffle could not start.";return;}
+ const player=api.createPlayer();
+ player.style.width="100%";player.style.height="100%";
+ host.appendChild(player);
+ player.ruffle().load("Escaping the Prison.swf");
+});
+</script>
+</body>
+</html>
