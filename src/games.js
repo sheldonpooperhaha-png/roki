@@ -42,9 +42,9 @@ export function listGames(gamesPath) {
 			if (!existsSync(join(dir, "index.html"))) continue;
 			const enc = encodeURIComponent(e.name);
 			const coverFile = COVER_EXTS.map((x) => "cover" + x).find((f) => existsSync(join(dir, f)));
-			// Keep this cover on a short root URL so static hosts don't mishandle the ampersand in its folder name.
+			// Use a dedicated cover URL to avoid stale cached failures on the original asset path.
 			const cover = e.name === "Fireboy & Watergirl" && coverFile
-				? "/games/fireboy-watergirl-cover.webp"
+				? "/game-covers/fireboy-watergirl.webp"
 				: coverFile ? `/games/${enc}/${coverFile}` : pokiCover(dir);
 			games.push({ id: e.name, name: gameName(e.name), url: `/games/${enc}/`, cover });
 		} else if (e.isFile() && /\.html?$/i.test(e.name)) {
