@@ -143,6 +143,7 @@
 								<h1 class="chat-title" id="chat-title">roki-chat</h1>
 								<p class="chat-sub" id="chat-me">Everyone with a ROKI account. The last 200 messages are kept.</p>
 							</div>
+							<button class="chat-pic-open" type="button" id="chat-pic-open" aria-expanded="false" aria-controls="chat-pic">Your picture</button>
 							<span class="chat-online" id="chat-online">Connecting…</span>
 						</header>
 						<div class="chat-pin" id="chat-pin" hidden>
@@ -150,6 +151,17 @@
 							<p class="chat-pin-text" id="chat-pin-text"></p>
 							<span class="chat-pin-by" id="chat-pin-by"></span>
 						</div>
+						<section class="chat-pic" id="chat-pic" aria-labelledby="chat-pic-title" hidden>
+							<h2 class="chat-pic-title" id="chat-pic-title">Your picture</h2>
+							<span class="chat-pic-preview" id="chat-pic-preview" aria-hidden="true"></span>
+							<div class="chat-pic-actions">
+								<button class="chat-pic-btn" type="button" id="chat-pic-choose">Choose a picture</button>
+								<button class="chat-pic-btn primary" type="button" id="chat-pic-save" disabled>Save picture</button>
+								<button class="chat-pic-btn" type="button" id="chat-pic-cancel">Cancel</button>
+								<input type="file" id="chat-pic-file" accept="image/png,image/jpeg,image/gif" hidden>
+								<p class="chat-pic-hint">PNG, JPG or GIF, under 200 KB. Still pictures are cropped to a square.</p>
+							</div>
+						</section>
 						<div class="chat-scroll" id="chat-scroll">
 							<div class="chat-empty" id="chat-empty" hidden>
 								<svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4.2A8 8 0 1 1 20 12z"/><path d="M9 11h.01M12 11h.01M15 11h.01"/></svg>

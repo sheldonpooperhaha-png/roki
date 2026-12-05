@@ -19,7 +19,8 @@ import { WISP_OPTIONS } from "./wisp-config.js";
 import { patchScramjet } from "./scramjet-patch.js";
 import { createArtCache, loadCatalogGames } from "./game-art.js";
 import { createChat, sseEvent } from "./chat.js";
-import { createAccounts } from "./accounts.js";
+import { createAccounts, validName } from "./accounts.js";
+import { createAvatars, fromDataUrl } from "./avatars.js";
 
 const publicPath = fileURLToPath(new URL("../public/", import.meta.url));
 const gamesPath = fileURLToPath(new URL("../public/games/", import.meta.url));
@@ -293,6 +294,8 @@ setTimeout(() => {
 // The chatroom (see src/chat.js). Locked like every ROKI page, so only logged-in accounts can read or post,
 // and each message goes out under its account's username. The last 200 messages are kept in data/chat.json.
 const chat = createChat({ file: join(dataDir, "chat.json") });
+// Profile pictures (see src/avatars.js), one per account, shown in chat in place of the letter circle
+const avatars = createAvatars({ dir: join(dataDir, "avatars") });
 
 // New messages arrive here as server-sent events. A reconnecting page sends Last-Event-ID and gets what it missed.
 fastify.get("/chat/stream", (req, reply) => {
@@ -305,7 +308,7 @@ fastify.get("/chat/stream", (req, reply) => {
 		Connection: "keep-alive",
 	});
 	const after = Number(req.headers["last-event-id"]) || 0;
-	let out = "retry: 3000\n\n" + sseEvent("ready", { after, owners: accounts.owners(), coowners: accounts.coowners(), pinned: chat.pinned() });
+	let out = "retry: 3000\n\n" + sseEvent("ready", { after, owners: accounts.owners(), coowners: accounts.coowners(), pinned: chat.pinned(), avatars: avatars.versions() });
 	for (const m of chat.history(after)) out += sseEvent("msg", m, m.id);
 	out += sseEvent("live", {}); // everything after this is new
 	res.write(out);
@@ -326,6 +329,29 @@ fastify.post("/chat/send", { bodyLimit: 4096 }, async (req, reply) => {
 	const r = chat.post(req.user.key, req.user.name, bodyOf(req).text);
 	if (!r.ok) return reply.code(r.status).send({ error: r.error });
 	return { ok: true, id: r.message.id };
+});
+
+// Your own profile picture, sent as a data: URL. The chat page shows the new one to everyone right away.
+fastify.post("/chat/avatar", { bodyLimit: 300_000 }, async (req, reply) => {
+	reply.header("Cache-Control", "no-store");
+	if (!String(req.headers["content-type"] || "").startsWith("application/json")) {
+		return reply.code(415).send({ error: "Send the picture as JSON." });
+	}
+	const buf = fromDataUrl(bodyOf(req).image);
+	if (!buf) return reply.code(400).send({ error: "Use a PNG, JPG or GIF picture." });
+	const r = avatars.set(req.user.name, buf);
+	if (!r.ok) return reply.code(r.status).send({ error: r.error });
+	chat.notify("avatar", { name: req.user.name.toLowerCase(), v: r.v });
+	return { ok: true, v: r.v };
+});
+
+// An account's picture. The chat page adds ?v=<version> so a new picture is never served from an old cache.
+fastify.get("/chat/avatar/:name", (req, reply) => {
+	const f = validName(req.params.name) ? avatars.file(req.params.name) : null;
+	if (!f) return reply.code(404).header("Cache-Control", "no-store").type("text/plain").send("No picture");
+	reply.header("Cache-Control", "private, max-age=86400");
+	reply.header("X-Content-Type-Options", "nosniff");
+	return reply.type(f.type).send(readFileSync(f.path));
 });
 
 // The pinned announcement, for the banner on everyone's home page
@@ -407,6 +433,14 @@ admin("/admin/chat/delete", async (req, reply) => {
 	logAdmin(req, `deleted a message from ${m.name}`);
 	return { ok: true };
 });
+admin("/admin/chat/avatar/remove", async (req, reply) => {
+	const name = bodyOf(req).name;
+	if (!validName(name) || !avatars.remove(name)) return reply.code(404).send({ error: "That account has no picture." });
+	chat.notify("avatar", { name: name.toLowerCase(), v: null });
+	logAdmin(req, `removed ${name}'s profile picture`);
+	return { ok: true };
+});
+
 admin("/admin/chat/clear", async (req) => {
 	chat.clear();
 	logAdmin(req, "cleared the chat");

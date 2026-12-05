@@ -38,6 +38,7 @@
 	let owners = new Set(); // lowercased usernames with the Owner tag (the server sends them)
 	let coowners = new Set(); // lowercased usernames with the Co-Owner tag
 	let amOwner = false; // Owners get Delete and Mute buttons on messages
+	let avatars = {}; // lowercased username -> picture version (only people with a picture are listed)
 	let msgs = []; // what's on screen, so a deleted message can be taken out and the rest redrawn
 	const isOwner = (name) => owners.has(String(name).toLowerCase());
 	const isCoOwner = (name) => coowners.has(String(name).toLowerCase());
@@ -71,6 +72,31 @@
 		jump.hidden = true;
 	}
 
+	// The round avatar: the person's picture if they have one, otherwise their first letter
+	function paintAvatar(el, name) {
+		const key = String(name).toLowerCase();
+		el.replaceChildren();
+		if (avatars[key]) {
+			const img = document.createElement("img");
+			img.alt = "";
+			img.width = 34;
+			img.height = 34;
+			img.decoding = "async";
+			img.src = `/chat/avatar/${encodeURIComponent(key)}?v=${avatars[key]}`;
+			el.append(img);
+		} else {
+			el.textContent = Array.from(String(name) || "?")[0].toUpperCase();
+		}
+	}
+
+	// Repaints one person's avatars on screen (and your own preview) after their picture changes
+	function applyAvatar(name) {
+		for (const li of log.querySelectorAll(".chat-msg.first")) {
+			if (li.dataset.name.toLowerCase() === name) paintAvatar(li.querySelector(".chat-avatar"), li.dataset.name);
+		}
+		if (myName && myName.toLowerCase() === name) paintPreview();
+	}
+
 	// Messages from the same person a few minutes apart sit together: one avatar and name for the group,
 	// with the corners between their bubbles tucked in
 	function draw(m, live) {
@@ -94,7 +120,7 @@
 		const avatar = document.createElement("span");
 		avatar.className = "chat-avatar";
 		avatar.setAttribute("aria-hidden", "true");
-		if (!grouped && !mine) avatar.textContent = Array.from(m.name)[0].toUpperCase();
+		if (!grouped) paintAvatar(avatar, m.name);
 		const body = document.createElement("div");
 		body.className = "chat-body";
 		if (!grouped) {
@@ -155,6 +181,15 @@
 			mute.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10v4h4l5 4V6L7 10zM16 9l5 6M21 9l-5 6"/></svg>';
 			box.append(mute);
 		}
+		const pic = document.createElement("button");
+		pic.type = "button";
+		pic.className = "chat-tool";
+		pic.dataset.act = "avatar-remove";
+		pic.dataset.name = m.name;
+		pic.title = `Remove ${m.name}'s picture`;
+		pic.setAttribute("aria-label", `Remove ${m.name}'s picture`);
+		pic.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 8l8 8M16 8l-8 8"/></svg>';
+		box.append(pic);
 		return box;
 	}
 
@@ -204,6 +239,7 @@
 				const d = JSON.parse(e.data);
 				owners = new Set((d.owners || []).map((n) => String(n).toLowerCase()));
 				coowners = new Set((d.coowners || []).map((n) => String(n).toLowerCase()));
+				avatars = d.avatars || {};
 				showPin(d.pinned || null);
 			} catch (err) {}
 			catchingUp = lastId === 0;
@@ -241,6 +277,14 @@
 				online.textContent = n === 1 ? "Just you" : `${n} online`;
 				online.classList.add("live");
 				document.dispatchEvent(new CustomEvent("roki:online", { detail: n })); // the home page's Chat button
+			} catch (err) {}
+		});
+		source.addEventListener("avatar", (e) => {
+			try {
+				const { name, v } = JSON.parse(e.data);
+				if (v) avatars[name] = v;
+				else delete avatars[name];
+				applyAvatar(name);
 			} catch (err) {}
 		});
 		source.onerror = () => {
@@ -301,19 +345,122 @@
 		const act = b.dataset.act;
 		b.disabled = true;
 		try {
-			const r = await fetch(act === "delete" ? "/admin/chat/delete" : "/admin/chat/mute", {
+			const url = { delete: "/admin/chat/delete", mute: "/admin/chat/mute", "avatar-remove": "/admin/chat/avatar/remove" }[act];
+			const data = act === "delete" ? { id: Number(b.dataset.id) } : act === "mute" ? { name: b.dataset.name, time: "10m" } : { name: b.dataset.name };
+			const r = await fetch(url, {
 				method: "POST",
 				headers: { "content-type": "application/json" },
-				body: JSON.stringify(act === "delete" ? { id: Number(b.dataset.id) } : { name: b.dataset.name, time: "10m" }),
+				body: JSON.stringify(data),
 			});
 			const d = await r.json().catch(() => ({}));
 			if (!r.ok) setStatus(d.error || "That didn't work.", true);
 			else if (act === "mute") setStatus(`${b.dataset.name} is muted for 10 minutes.`);
+			else if (act === "avatar-remove") setStatus(`${b.dataset.name}'s picture is removed.`);
 		} catch (err) {
 			setStatus("Can't reach ROKI right now.", true);
 		}
 		b.disabled = false;
 	});
+	// Your own picture: choose a PNG, JPG or GIF, check the preview, then save. Still pictures are cropped to a
+	// square here, so the file sent is small and has no hidden data (GIFs are sent as they are).
+	const picOpen = $("chat-pic-open");
+	const picPanel = $("chat-pic");
+	const picFile = $("chat-pic-file");
+	const picPreview = $("chat-pic-preview");
+	const picSave = $("chat-pic-save");
+	const MAX_PIC = 200_000;
+	let picData = null; // the picture chosen but not saved yet
+	function paintPreview() {
+		if (!picData) paintAvatar(picPreview, myName || "?");
+	}
+	function readAsDataUrl(f) {
+		return new Promise((resolve, reject) => {
+			const r = new FileReader();
+			r.onload = () => resolve(r.result);
+			r.onerror = () => reject(r.error);
+			r.readAsDataURL(f);
+		});
+	}
+	async function squareDataUrl(src, type) {
+		const img = new Image();
+		img.src = src;
+		await img.decode();
+		const side = Math.min(img.naturalWidth, img.naturalHeight);
+		const c = document.createElement("canvas");
+		c.width = c.height = Math.min(256, side);
+		const ctx = c.getContext("2d");
+		if (type === "image/jpeg") {
+			ctx.fillStyle = "#ffffff";
+			ctx.fillRect(0, 0, c.width, c.height);
+		}
+		ctx.drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, c.width, c.height);
+		return c.toDataURL(type === "image/png" ? "image/png" : "image/jpeg", 0.9);
+	}
+	picOpen.addEventListener("click", () => {
+		picPanel.hidden = !picPanel.hidden;
+		picOpen.setAttribute("aria-expanded", String(!picPanel.hidden));
+		paintPreview();
+	});
+	$("chat-pic-choose").addEventListener("click", () => picFile.click());
+	$("chat-pic-cancel").addEventListener("click", () => {
+		picData = null;
+		picFile.value = "";
+		picSave.disabled = true;
+		picPanel.hidden = true;
+		picOpen.setAttribute("aria-expanded", "false");
+		paintPreview();
+	});
+	picFile.addEventListener("change", async () => {
+		const f = picFile.files[0];
+		picData = null;
+		picSave.disabled = true;
+		if (!f) return;
+		if (!["image/png", "image/jpeg", "image/gif"].includes(f.type)) return setStatus("Use a PNG, JPG or GIF picture.", true);
+		if (f.size > MAX_PIC) return setStatus("That picture is too big. Keep it under 200 KB.", true);
+		try {
+			const url = await readAsDataUrl(f);
+			picData = f.type === "image/gif" ? url : await squareDataUrl(url, f.type);
+			if (picData.length * 0.75 > MAX_PIC) {
+				picData = null;
+				return setStatus("That picture is still too big. Try a smaller one.", true);
+			}
+			const img = document.createElement("img");
+			img.alt = "";
+			img.src = picData;
+			picPreview.replaceChildren(img);
+			picSave.disabled = false;
+			setStatus("");
+		} catch (err) {
+			picData = null;
+			setStatus("Couldn't read that picture.", true);
+		}
+	});
+	picSave.addEventListener("click", async () => {
+		if (!picData) return;
+		picSave.disabled = true;
+		try {
+			const r = await fetch("/chat/avatar", {
+				method: "POST",
+				headers: { "content-type": "application/json" },
+				body: JSON.stringify({ image: picData }),
+			});
+			const d = await r.json().catch(() => ({}));
+			if (!r.ok) {
+				setStatus(d.error || "That didn't work.", true);
+				picSave.disabled = false;
+				return;
+			}
+			avatars[myName.toLowerCase()] = d.v;
+			picData = null;
+			picFile.value = "";
+			applyAvatar(myName.toLowerCase());
+			setStatus("Your picture is saved.");
+		} catch (err) {
+			setStatus("Can't reach ROKI right now.", true);
+			picSave.disabled = false;
+		}
+	});
+
 	jump.addEventListener("click", toBottom);
 
 	document.addEventListener("roki:page", (e) => {

@@ -206,6 +206,11 @@ export function createChat({
 			return { last24h: recent.length, total, kept: messages.length };
 		},
 
+		// Sends any other event (such as a new profile picture) to every open Chat page
+		notify(name, data) {
+			broadcast(sseEvent(name, data));
+		},
+
 		// fn gets each new event as server-sent-event text; returns a function that stops it
 		subscribe(fn, name = null) {
 			listeners.set(fn, name);
