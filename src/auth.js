@@ -14,7 +14,7 @@ const FAIL_WINDOW = 15 * 60 * 1000; // ...in this many milliseconds
 // files the service worker needs. The proxy connection (/wisp/) and every ROKI page stay locked.
 const OPEN_PATHS = new Set([
 	"/login", "/login.html", "/signup", "/signup.html", "/logout", "/roki.css", "/favicon.ico", "/sw.js", "/game-art",
-	"/games/fireboy-watergirl-cover.webp",
+	"/games/fireboy-watergirl-cover.webp", "/game-covers/fireboy-watergirl.webp",
 	"/account/state", "/account/login", "/account/signup",
 ]);
 const OPEN_PREFIXES = ["/join/", "/icons/", "/scram/", "/baremux/", "/libcurl/"];
