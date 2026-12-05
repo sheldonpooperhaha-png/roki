@@ -32,6 +32,7 @@
       const loading = document.querySelector('#loading');
       const progress = document.querySelector('#progress');
       const status = document.querySelector('#status');
+      const loadingTitle = document.querySelector('#loading strong');
       const error = document.querySelector('#error');
       const build = './Build/';
       const config = {
@@ -42,6 +43,7 @@
         companyName: 'CrazyGames',
         productName: 'Space Waves',
         productVersion: '1.0',
+        webglContextAttributes: { preserveDrawingBuffer: false, powerPreference: 'low-power' },
         showBanner(message) {
           error.hidden = false;
           error.textContent = message;
@@ -60,14 +62,24 @@
         error.textContent = 'The game loader could not be downloaded. Refresh to try again.';
       };
       loader.onload = () => {
+        const startupTimer = setTimeout(() => {
+          if (!loading.hidden) status.textContent = 'Starting game… this can take a little while on slower computers.';
+        }, 12000);
         createUnityInstance(canvas, config, (value) => {
           const percent = Math.round(value * 100);
           progress.style.width = percent + '%';
-          status.textContent = percent + '%';
+          if (percent >= 100) {
+            loadingTitle.textContent = 'Starting Space Waves…';
+            status.textContent = 'Preparing the game…';
+          } else {
+            status.textContent = percent + '%';
+          }
         }).then(() => {
+          clearTimeout(startupTimer);
           loading.hidden = true;
           canvas.focus();
         }).catch((reason) => {
+          clearTimeout(startupTimer);
           error.hidden = false;
           error.textContent = String(reason);
           status.textContent = 'Game failed to start';
@@ -77,3 +89,4 @@
     </script>
   </body>
 </html>
+
