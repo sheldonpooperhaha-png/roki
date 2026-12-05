@@ -1,11 +1,15 @@
-Plants vs. Zombies browser build
+Plants vs. Zombies Flash build
 
-Game page and bundled game data: Caleb Guyer, plants-vs-zombies-web
-https://github.com/Caleb-Guyer/plants-vs-zombies-web
+The game file is stored locally as pvz_9_15.swf and runs with the local Ruffle
+runtime in the ruffle/ directory. The original shared HTML referenced both of
+these files from CDNs; this ROKI copy does not need those CDN requests at play
+time.
 
-The build is a community-maintained browser port based on PvZ-Portable. It includes the data required to play in the browser; players do not need to install Plants vs. Zombies or upload a main.pak file.
+Game file source:
+https://cdn.jsdelivr.net/gh/sasa24s/Sphere-compile@95d1d98dc38a920d02e6bbcf61620501b2bacfcb/tables/pvz_9_15.swf
 
-Underlying engine: PvZ-Portable (LGPL-3.0-or-later)
-https://github.com/wszqkzqk/PvZ-Portable
+Ruffle runtime source:
+https://cdn.jsdelivr.net/npm/@ruffle-rs/ruffle@0.2.0-nightly.2025.10.2/
 
-Plants vs. Zombies and its game assets remain the property of their respective rights holder. This is not an official PopCap/EA release. The upstream project notes that full 1:1 parity is unverified.
+Ruffle is licensed under MIT or Apache-2.0; license texts are included in
+ruffle/LICENSE_MIT and ruffle/LICENSE_APACHE.
