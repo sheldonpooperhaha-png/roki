@@ -5,7 +5,7 @@
 import { readdirSync, existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
-const COVER_EXTS = [".png", ".jpg", ".jpeg", ".webp", ".gif", ".svg"];
+const COVER_EXTS = [".gif", ".png", ".jpg", ".jpeg", ".webp", ".svg"];
 
 function pokiCover(dir) {
 	try {
