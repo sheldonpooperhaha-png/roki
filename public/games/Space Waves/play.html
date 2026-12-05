@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#14072e" />
+    <title>Space Waves</title>
+    <style>
+      * { box-sizing: border-box; }
+      html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: #100523; color: #fff; font: 14px Arial, sans-serif; }
+      #game { position: fixed; inset: 0; display: grid; place-items: center; }
+      #game canvas { width: 100%; height: 100%; outline: 0; object-fit: contain; }
+      #loading { position: absolute; inset: 0; display: grid; place-content: center; gap: 14px; padding: 24px; text-align: center; background: #100523; }
+      #bar { width: min(340px, 75vw); height: 10px; border: 1px solid #9a6cff; border-radius: 99px; overflow: hidden; }
+      #progress { width: 0; height: 100%; background: #fa53ec; transition: width .15s linear; }
+      #error { max-width: 520px; color: #ffb7d7; }
+      #fullscreen { position: fixed; right: 12px; bottom: 12px; border: 1px solid #ffffff66; border-radius: 8px; padding: 8px 12px; background: #1c0e38cc; color: white; cursor: pointer; }
+      @media (max-width: 700px) { #fullscreen { display: none; } }
+    </style>
+  </head>
+  <body>
+    <main id="game"><canvas id="canvas" tabindex="-1" aria-label="Space Waves game"></canvas></main>
+    <div id="loading" role="status">
+      <strong>Loading Space Waves…</strong>
+      <div id="bar"><div id="progress"></div></div>
+      <span id="status">0%</span>
+      <div id="error" hidden></div>
+    </div>
+    <button id="fullscreen" type="button">Fullscreen</button>
+    <script>
+      const canvas = document.querySelector('#canvas');
+      const loading = document.querySelector('#loading');
+      const progress = document.querySelector('#progress');
+      const status = document.querySelector('#status');
+      const loadingTitle = document.querySelector('#loading strong');
+      const error = document.querySelector('#error');
+      const build = './Build/';
+      const config = {
+        dataUrl: build + 'space-waves.data',
+        frameworkUrl: build + 'space-waves.framework.js',
+        codeUrl: build + 'space-waves.wasm',
+        streamingAssetsUrl: './StreamingAssets',
+        companyName: 'CrazyGames',
+        productName: 'Space Waves',
+        productVersion: '1.0',
+        webglContextAttributes: { preserveDrawingBuffer: false, powerPreference: 'low-power' },
+        devicePixelRatio: 0.75,
+        runInBackground: false,
+        showBanner(message) {
+          error.hidden = false;
+          error.textContent = message;
+        },
+      };
+
+      document.querySelector('#fullscreen').addEventListener('click', () => {
+        if (document.fullscreenElement) document.exitFullscreen();
+        else document.querySelector('#game').requestFullscreen?.();
+      });
+
+      const loader = document.createElement('script');
+      loader.src = build + '3fd393acf6120f261945d71452edfd6d.loader.js';
+      loader.onerror = () => {
+        error.hidden = false;
+        error.textContent = 'The game loader could not be downloaded. Refresh to try again.';
+      };
+      loader.onload = () => {
+        const startupTimer = setTimeout(() => {
+          if (!loading.hidden) status.textContent = 'Starting game… this can take a little while on slower computers.';
+        }, 12000);
+        createUnityInstance(canvas, config, (value) => {
+          const percent = Math.round(value * 100);
+          progress.style.width = percent + '%';
+          if (percent >= 100) {
+            loadingTitle.textContent = 'Starting Space Waves…';
+            status.textContent = 'Preparing the game…';
+          } else {
+            status.textContent = percent + '%';
+          }
+        }).then(() => {
+          clearTimeout(startupTimer);
+          loading.hidden = true;
+          canvas.focus();
+        }).catch((reason) => {
+          clearTimeout(startupTimer);
+          error.hidden = false;
+          error.textContent = String(reason);
+          status.textContent = 'Game failed to start';
+        });
+      };
+      document.body.appendChild(loader);
+    </script>
+  </body>
+</html>
+
