@@ -249,6 +249,7 @@
 		navLinks.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.page === tab.view)));
 		if (onPage) home.scrollTop = 0;
 		setStarsVisible(onPage);
+		if (isFrameView(tab)) readMeta(tab);
 		if (document.activeElement !== addr) addr.value = addrText(tab);
 		updateNav();
 		if (tab.view === "games") loadGames();
@@ -420,7 +421,8 @@
 		}
 		if (changed) renderTab(tab);
 	}
-	setInterval(() => { for (const t of tabs) readMeta(t); }, 2000);
+	// Only inspect the visible frame. Hidden tabs do not need title or favicon updates until selected.
+	setInterval(() => { if (active && isFrameView(active)) readMeta(active); }, 2000);
 
 	function updateNav() {
 		const has = !!(active && active.frame && isFrameView(active));
@@ -957,7 +959,10 @@
 
 	/* ---------- Starfield ---------- */
 	const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-	const fx = { stars: store.get("fx-stars", true), twinkle: store.get("fx-twinkle", !reduce), shooting: store.get("fx-shooting", !reduce) };
+	const lowPowerDevice = (Number.isFinite(navigator.deviceMemory) && navigator.deviceMemory <= 4)
+		|| (Number.isFinite(navigator.hardwareConcurrency) && navigator.hardwareConcurrency <= 4);
+	const defaultMotion = !reduce && !lowPowerDevice;
+	const fx = { stars: store.get("fx-stars", true), twinkle: store.get("fx-twinkle", defaultMotion), shooting: store.get("fx-shooting", defaultMotion) };
 	const canvas = $("stars");
 	const ctx = canvas.getContext("2d");
 	// Star color comes from the theme (--star-rgb: "r, g, b"); settings.js says when the theme changes
@@ -967,17 +972,17 @@
 	}
 	readStarColor();
 	document.addEventListener("roki:theme", () => { readStarColor(); restartStars(); });
-	let w = 0, h = 0, stars = [], shooters = [], raf = 0, nextShot = 0, starsVisible = true;
+	let w = 0, h = 0, stars = [], shooters = [], raf = 0, nextShot = 0, starsVisible = true, lastFrame = 0;
 
 	function makeStars() {
-		const count = Math.round((w * h) / 5500);
+		const count = Math.round((w * h) / (lowPowerDevice ? 8500 : 5500));
 		stars = Array.from({ length: count }, () => ({
 			x: Math.random() * w, y: Math.random() * h,
 			r: Math.random() * 0.9 + 0.3, a: Math.random() * 0.6 + 0.25,
 			s: Math.random() * 1.5 + 0.5, p: Math.random() * Math.PI * 2,
 		}));
 	}
-	function drawShooters(t) {
+	function drawShooters(t, frameScale = 1) {
 		if (t > nextShot) {
 			shooters.push({ x: w * (0.3 + Math.random() * 0.7), y: Math.random() * h * 0.4, vx: -(6 + Math.random() * 4), vy: 2.5 + Math.random() * 2, life: 0 });
 			nextShot = t + 5000 + Math.random() * 7000;
@@ -985,7 +990,7 @@
 		shooters = shooters.filter((s) => s.life < 60);
 		ctx.lineWidth = 1.5;
 		for (const s of shooters) {
-			s.x += s.vx; s.y += s.vy; s.life++;
+			s.x += s.vx * frameScale; s.y += s.vy * frameScale; s.life += frameScale;
 			const fade = 1 - s.life / 60;
 			const tx = s.x - s.vx * 14, ty = s.y - s.vy * 14;
 			const g = ctx.createLinearGradient(s.x, s.y, tx, ty);
@@ -995,7 +1000,7 @@
 			ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.lineTo(tx, ty); ctx.stroke();
 		}
 	}
-	function draw(t) {
+	function draw(t, frameScale = 1) {
 		ctx.clearRect(0, 0, w, h);
 		if (!fx.stars) return;
 		ctx.fillStyle = "rgb(" + starRgb + ")";
@@ -1005,11 +1010,20 @@
 			ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
 		}
 		ctx.globalAlpha = 1;
-		if (fx.shooting) drawShooters(t);
+		if (fx.shooting) drawShooters(t, frameScale);
 	}
-	function loop(t) { draw(t); raf = requestAnimationFrame(loop); }
+	function loop(t) {
+		const interval = lowPowerDevice ? 50 : 33;
+		if (!lastFrame || t - lastFrame >= interval) {
+			const frameScale = lastFrame ? Math.min((t - lastFrame) / (1000 / 60), 3) : 1;
+			draw(t, frameScale);
+			lastFrame = t;
+		}
+		raf = requestAnimationFrame(loop);
+	}
 	function restartStars() {
 		cancelAnimationFrame(raf); raf = 0;
+		lastFrame = 0;
 		shooters = [];
 		nextShot = performance.now() + 1500;
 		if (!starsVisible) return;
@@ -1022,7 +1036,7 @@
 		restartStars();
 	}
 	function resize() {
-		const dpr = Math.min(window.devicePixelRatio || 1, 2);
+		const dpr = Math.min(window.devicePixelRatio || 1, lowPowerDevice ? 1 : 1.5);
 		w = window.innerWidth; h = window.innerHeight;
 		canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
 		ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -1040,5 +1054,5 @@
 
 	/* ---------- Start ---------- */
 	newTab();
-	ensureProxy().catch(() => {}); // warm up so the first search is quick; errors show on first use
+	// Start Scramjet only when the user opens a proxied site; games and the home page stay lightweight.
 })();
