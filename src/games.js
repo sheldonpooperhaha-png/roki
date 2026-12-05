@@ -44,7 +44,7 @@ export function listGames(gamesPath) {
 			const coverFile = COVER_EXTS.map((x) => "cover" + x).find((f) => existsSync(join(dir, f)));
 			// Use a dedicated cover URL to avoid stale cached failures on the original asset path.
 			const cover = e.name === "Fireboy & Watergirl" && coverFile
-				? "/game-covers/fireboy-watergirl.webp"
+				? "/games/fireboy-watergirl-cover-alt.svg"
 				: coverFile ? `/games/${enc}/${coverFile}` : pokiCover(dir);
 			games.push({ id: e.name, name: gameName(e.name), url: `/games/${enc}/`, cover });
 		} else if (e.isFile() && /\.html?$/i.test(e.name)) {
