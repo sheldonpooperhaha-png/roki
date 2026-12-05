@@ -78,16 +78,22 @@
 		freshVisit = !sessionStorage.getItem(SESSION_KEY);
 		sessionStorage.setItem(SESSION_KEY, "1");
 	} catch (e) {}
-	const startupWipe = store.get("auto-wipe", true) && freshVisit ? wipeSiteData() : Promise.resolve();
-
-	const scramjetReady = startupWipe.then(() => scramjet.init());
+	let startupWipe = null;
+	let scramjetReady = null;
+	function ensureScramjet() {
+		if (!scramjetReady) {
+			if (!startupWipe) startupWipe = store.get("auto-wipe", true) && freshVisit ? wipeSiteData() : Promise.resolve();
+			scramjetReady = startupWipe.then(() => scramjet.init());
+		}
+		return scramjetReady;
+	}
 	const connection = new BareMux.BareMuxConnection("/baremux/worker.js");
 
 	let proxyReady = null;
 	function ensureProxy() {
 		if (!proxyReady) {
 			proxyReady = (async () => {
-				await scramjetReady;
+				await ensureScramjet();
 				await registerSW();
 				await navigator.serviceWorker.ready;
 				const wispUrl = (location.protocol === "https:" ? "wss" : "ws") + "://" + location.host + "/wisp/";
