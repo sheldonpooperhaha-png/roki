@@ -136,85 +136,282 @@
 				</main>
 
 				<main class="page page-chat" id="chat-main" hidden>
-					<section class="chat-box" aria-labelledby="chat-title">
-						<header class="chat-head">
-							<span class="chat-hash" aria-hidden="true">#</span>
-							<div class="chat-heading">
-								<h1 class="chat-title" id="chat-title">roki-chat</h1>
-								<p class="chat-sub" id="chat-me">Everyone with a ROKI account. The last 200 messages are kept.</p>
+					<div class="chat-layout">
+						<aside class="chat-rooms" aria-label="Rooms and private chats">
+							<div class="chat-side-head">
+								<h2 class="chat-side-title">Rooms</h2>
+								<button class="chat-mini" type="button" id="chat-new-room" hidden>New room</button>
 							</div>
-							<span class="chat-online" id="chat-online">Connecting…</span>
-						</header>
-						<div class="chat-pin" id="chat-pin" hidden>
-							<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5M9 3h6l-1 7 4 3H6l4-3z"/></svg>
-							<p class="chat-pin-text" id="chat-pin-text"></p>
-							<span class="chat-pin-by" id="chat-pin-by"></span>
-						</div>
-						<div class="chat-scroll" id="chat-scroll">
-							<div class="chat-empty" id="chat-empty" hidden>
-								<svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4.2A8 8 0 1 1 20 12z"/><path d="M9 11h.01M12 11h.01M15 11h.01"/></svg>
-								<p class="chat-empty-title">No messages yet</p>
-								<p class="chat-empty-text">Say hi to everyone on ROKI.</p>
-							</div>
-							<ol class="chat-log" id="chat-log" aria-label="Messages" aria-live="polite"></ol>
-						</div>
-						<button class="chat-jump" type="button" id="chat-jump" hidden>New messages <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></button>
-						<form class="chat-form" id="chat-form">
-							<div class="chat-bar">
-								<input class="chat-input" id="chat-input" maxlength="300" placeholder="Message #roki-chat" autocomplete="off" aria-label="Message">
-								<span class="chat-count" id="chat-count" hidden></span>
-								<button class="chat-send" type="submit" id="chat-send" aria-label="Send" disabled><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
-							</div>
-							<p class="chat-status" id="chat-status" role="status"></p>
-						</form>
-					</section>
-				</main>
+							<form class="chat-newroom" id="chat-newroom" hidden>
+								<label class="chat-label" for="chat-room-name">Room name</label>
+								<input class="chat-field" id="chat-room-name" maxlength="24" autocomplete="off" placeholder="e.g. builds">
+								<label class="chat-label" for="chat-room-who">Who can post</label>
+								<select class="chat-field" id="chat-room-who">
+									<option value="everyone">Everyone</option>
+									<option value="mods">Mods only</option>
+									<option value="owners">Owners only</option>
+								</select>
+								<div class="chat-row-end">
+									<button class="chat-mini" type="button" id="chat-room-cancel">Cancel</button>
+									<button class="chat-mini primary" type="submit" id="chat-room-create">Create room</button>
+								</div>
+								<p class="chat-status" id="chat-room-status" role="status"></p>
+							</form>
+							<ul class="chat-room-list" id="chat-rooms" aria-label="Rooms"></ul>
+							<h2 class="chat-side-title chat-side-sub">Private chats</h2>
+							<ul class="chat-room-list" id="chat-dms" aria-label="Private chats"></ul>
+							<form class="chat-dm-form" id="chat-dm-form">
+								<label class="chat-label" for="chat-dm-name">Message someone</label>
+								<div class="chat-row">
+									<input class="chat-field" id="chat-dm-name" maxlength="20" autocomplete="off" placeholder="Their username">
+									<button class="chat-mini primary" type="submit" id="chat-dm-go">Start</button>
+								</div>
+								<p class="chat-status" id="chat-dm-status" role="status"></p>
+							</form>
+						</aside>
 
-				<main class="page page-admin" id="admin-main" hidden>
-					<header class="settings-header">
-						<p class="eyebrow">Owner only</p>
-						<h1 class="settings-title">Admin</h1>
-						<p class="settings-lead">Run ROKI: the chat, everyone's accounts and the server. Only Owner accounts can see this page.</p>
-					</header>
-					<section class="admin-stats" id="admin-stats" aria-label="Stats"></section>
-					<div class="admin-grid">
-						<section class="card admin-wide" aria-labelledby="a-acc">
-							<h2 id="a-acc">Accounts</h2>
-							<p class="card-desc">Everyone with a ROKI account. Online people are at the top.</p>
-							<div class="admin-table-wrap">
-								<table class="admin-table">
-									<thead><tr><th>Name</th><th>Joined</th><th>Last seen</th><th>Actions</th></tr></thead>
-									<tbody id="admin-accounts"></tbody>
-								</table>
+						<section class="chat-box" aria-labelledby="chat-title">
+							<header class="chat-head">
+								<div class="chat-heading">
+									<h1 class="chat-title" id="chat-title">roki-chat</h1>
+									<p class="chat-sub" id="chat-me">Everyone with a ROKI account.</p>
+								</div>
+								<span class="chat-online" id="chat-online">Connecting…</span>
+								<button class="chat-pic-open" type="button" id="chat-pic-open" aria-expanded="false" aria-controls="chat-pic">Your picture</button>
+							</header>
+							<div class="chat-pin" id="chat-pin" hidden>
+								<p class="chat-pin-text" id="chat-pin-text"></p>
+								<span class="chat-pin-by" id="chat-pin-by"></span>
 							</div>
-							<p class="card-hint" id="admin-acc-status" aria-live="polite"></p>
-						</section>
-						<section class="card" aria-labelledby="a-pin">
-							<h2 id="a-pin">Announcement</h2>
-							<p class="card-desc">Pinned at the top of Chat and shown as a banner on everyone's home page.</p>
-							<textarea class="field-input admin-textarea" id="admin-pin-text" maxlength="300" rows="3" placeholder="Type an announcement…" aria-label="Announcement"></textarea>
-							<div class="btn-row">
-								<button class="btn btn-primary" type="button" id="admin-pin-save">Pin it</button>
-								<button class="btn" type="button" id="admin-pin-clear">Remove</button>
+							<section class="chat-pic" id="chat-pic" aria-labelledby="chat-pic-title" hidden>
+								<h2 class="chat-pic-title" id="chat-pic-title">Your picture</h2>
+								<span class="chat-pic-preview" id="chat-pic-preview" aria-hidden="true"></span>
+								<div class="chat-pic-actions">
+									<button class="chat-pic-btn" type="button" id="chat-pic-choose">Choose a picture</button>
+									<button class="chat-pic-btn primary" type="button" id="chat-pic-save" disabled>Save picture</button>
+									<button class="chat-pic-btn" type="button" id="chat-pic-cancel">Cancel</button>
+									<input type="file" id="chat-pic-file" accept="image/png,image/jpeg,image/gif" hidden>
+								</div>
+								<p class="chat-pic-hint">PNG, JPG or GIF, under 200 KB. Still pictures are cropped to a square.</p>
+							</section>
+							<div class="chat-scroll" id="chat-scroll">
+								<div class="chat-empty" id="chat-empty" hidden>
+									<p class="chat-empty-title">No messages yet</p>
+									<p class="chat-empty-text">Say hi.</p>
+								</div>
+								<ol class="chat-log" id="chat-log" aria-label="Messages" aria-live="polite"></ol>
 							</div>
-							<p class="card-hint" id="admin-pin-status" aria-live="polite"></p>
+							<button class="chat-jump" type="button" id="chat-jump" hidden>New messages <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></button>
+							<form class="chat-form" id="chat-form">
+								<div class="chat-bar">
+									<input class="chat-input" id="chat-input" maxlength="300" placeholder="Message #roki-chat" autocomplete="off" aria-label="Message">
+									<span class="chat-count" id="chat-count" hidden></span>
+									<button class="chat-send" type="submit" id="chat-send" aria-label="Send" disabled><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+								</div>
+								<p class="chat-status" id="chat-status" role="status"></p>
+							</form>
 						</section>
-						<section class="card" aria-labelledby="a-chat">
-							<h2 id="a-chat">Chat</h2>
-							<p class="card-desc">The latest messages. Delete one, or mute whoever sent it for 10 minutes.</p>
-							<ol class="admin-msgs" id="admin-msgs"></ol>
-							<div class="btn-row">
-								<button class="btn btn-danger" type="button" id="admin-clear">Clear the whole chat</button>
-							</div>
-							<p class="card-hint" id="admin-chat-status" aria-live="polite"></p>
-						</section>
-						<section class="card admin-wide" aria-labelledby="a-log">
-							<h2 id="a-log">Recent admin actions</h2>
-							<ol class="admin-log" id="admin-log"></ol>
-						</section>
+
+						<aside class="chat-rail" aria-label="Online people, rules and moderation">
+							<section class="chat-card" aria-labelledby="chat-online-title">
+								<h2 class="chat-side-title" id="chat-online-title">Online <span class="chat-count-n" id="chat-online-n"></span></h2>
+								<ul class="chat-people" id="chat-people" aria-label="Online now"></ul>
+							</section>
+							<section class="chat-card" aria-labelledby="chat-rules-title">
+								<h2 class="chat-side-title" id="chat-rules-title">Room rules</h2>
+								<p class="chat-rules" id="chat-rules">Be kind. No spam. Keep it to the room topic.</p>
+							</section>
+							<section class="chat-card" id="chat-announce-card" aria-labelledby="chat-announce-title" hidden>
+								<h2 class="chat-side-title" id="chat-announce-title">Announcement</h2>
+								<textarea class="chat-field chat-announce" id="chat-announce" maxlength="300" rows="3" placeholder="Pinned at the top of Chat"></textarea>
+								<div class="chat-row-end">
+									<button class="chat-mini" type="button" id="chat-announce-clear">Remove</button>
+									<button class="chat-mini primary" type="button" id="chat-announce-save">Pin it</button>
+								</div>
+								<p class="chat-status" id="chat-announce-status" role="status"></p>
+							</section>
+							<section class="chat-card" id="chat-reports-card" aria-labelledby="chat-reports-title" hidden>
+								<h2 class="chat-side-title" id="chat-reports-title">Reports <span class="chat-count-n" id="chat-reports-n"></span></h2>
+								<ul class="chat-reports" id="chat-reports"></ul>
+								<p class="chat-status" id="chat-reports-status" role="status"></p>
+							</section>
+						</aside>
 					</div>
 				</main>
+				<main class="page page-admin" id="admin-main" hidden>
+					<div class="adm">
+						<nav class="adm-nav" aria-label="Admin sections">
+							<p class="adm-brand"><span class="adm-logo" aria-hidden="true">R</span><span>ROKI admin</span></p>
+							<button class="adm-tab" type="button" data-tab="overview" aria-current="page">
+								<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg>
+								<span>Overview</span>
+							</button>
+							<button class="adm-tab" type="button" data-tab="accounts">
+								<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>
+								<span>Accounts</span>
+							</button>
+							<button class="adm-tab" type="button" data-tab="chat">
+								<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>
+								<span>Chat</span>
+								<span class="adm-badge" id="admin-chat-badge" hidden>0</span>
+							</button>
+							<button class="adm-tab" type="button" data-tab="log">
+								<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h4"/></svg>
+								<span>Audit log</span>
+							</button>
+						</nav>
 
+						<div class="adm-body">
+							<header class="adm-head">
+								<div class="adm-heading">
+									<h1 class="adm-title" id="admin-title">Overview</h1>
+									<p class="adm-sub" id="admin-sub">Owners, and the mods the Owner allows, can see this page.</p>
+								</div>
+								<input class="adm-input adm-find" id="admin-find" type="search" placeholder="Find an account" aria-label="Find an account" autocomplete="off" hidden>
+							</header>
+
+							<section class="adm-pane" data-pane="overview" aria-label="Overview">
+								<div class="adm-stats" id="admin-stats" aria-label="Totals"></div>
+								<div class="adm-grid">
+									<section class="adm-card adm-wide" aria-labelledby="adm-chart-title">
+										<div class="adm-card-head">
+											<h2 id="adm-chart-title">Chat messages per hour</h2>
+											<span class="adm-note">Last 24 hours</span>
+										</div>
+										<div class="adm-chart" id="admin-chart"></div>
+									</section>
+									<section class="adm-card" aria-labelledby="adm-review-title">
+										<div class="adm-card-head">
+											<h2 id="adm-review-title">Needs review</h2>
+											<span class="adm-pill warn" id="admin-review-n">0 open</span>
+										</div>
+										<ul class="adm-list" id="admin-review"></ul>
+									</section>
+									<section class="adm-card" aria-labelledby="adm-mod-title">
+										<div class="adm-card-head">
+											<h2 id="adm-mod-title">Give mod</h2>
+											<span class="adm-note" id="admin-mod-n"></span>
+										</div>
+										<form class="adm-form" id="mod-form">
+											<label class="adm-label" for="mod-name">Username</label>
+											<div class="adm-row-form">
+												<input class="adm-input" id="mod-name" type="text" maxlength="20" placeholder="Their username" autocomplete="off">
+											</div>
+											<fieldset class="adm-perms">
+												<legend class="adm-label">Permissions</legend>
+												<div class="adm-perm-grid" id="mod-perms"></div>
+											</fieldset>
+											<div class="adm-row-end">
+												<button class="adm-btn primary" type="submit" id="mod-save">Give mod</button>
+											</div>
+											<p class="adm-status" id="mod-status" role="status"></p>
+										</form>
+										<ul class="adm-list" id="mod-list"></ul>
+									</section>
+									<section class="adm-card" aria-labelledby="adm-dm-title">
+										<div class="adm-card-head">
+											<h2 id="adm-dm-title">New chat</h2>
+											<span class="adm-note">Private, one person</span>
+										</div>
+										<form class="adm-form" id="dm-form">
+											<label class="adm-label" for="dm-user">Start a chat with</label>
+											<input class="adm-input" id="dm-user" type="text" maxlength="20" placeholder="Their username" autocomplete="off">
+											<label class="adm-label" for="dm-note">First message (optional)</label>
+											<textarea class="adm-input adm-textarea" id="dm-note" rows="2" maxlength="300"></textarea>
+											<div class="adm-row-end">
+												<button class="adm-btn primary" type="submit" id="dm-go">Start chat</button>
+											</div>
+											<p class="adm-status" id="dm-status" role="status"></p>
+										</form>
+									</section>
+									<section class="adm-card adm-wide" aria-labelledby="adm-rooms-title">
+										<div class="adm-card-head">
+											<h2 id="adm-rooms-title">Chat rooms</h2>
+											<span class="adm-note" id="admin-rooms-n"></span>
+										</div>
+										<ul class="adm-list" id="admin-rooms"></ul>
+										<form class="adm-form adm-room-form" id="room-form">
+											<label class="adm-label" for="room-name">New room</label>
+											<div class="adm-row-form">
+												<input class="adm-input" id="room-name" type="text" maxlength="24" placeholder="Room name" autocomplete="off">
+												<select class="adm-input adm-select" id="room-who" aria-label="Who can post">
+													<option value="everyone">Everyone can post</option>
+													<option value="mods">Mods only</option>
+													<option value="owners">Owners only</option>
+												</select>
+												<button class="adm-btn primary" type="submit" id="room-create">Create room</button>
+											</div>
+											<p class="adm-status" id="room-status" role="status"></p>
+										</form>
+									</section>
+									<section class="adm-card adm-wide" aria-labelledby="adm-recent-title">
+										<div class="adm-card-head">
+											<h2 id="adm-recent-title">Recent actions</h2>
+											<button class="adm-link" type="button" data-tab="log">See all</button>
+										</div>
+										<ol class="adm-log" id="admin-log-mini"></ol>
+									</section>
+								</div>
+							</section>
+
+							<section class="adm-pane" data-pane="accounts" aria-label="Accounts" hidden>
+								<section class="adm-card">
+									<div class="adm-card-head">
+										<h2>Everyone with an account</h2>
+										<span class="adm-note">Online people are at the top</span>
+									</div>
+									<div class="adm-table-wrap">
+										<table class="adm-table">
+											<thead><tr><th scope="col">Name</th><th scope="col">Joined</th><th scope="col">Last seen</th><th scope="col">Actions</th></tr></thead>
+											<tbody id="admin-accounts"></tbody>
+										</table>
+									</div>
+									<p class="adm-status" id="admin-acc-status" aria-live="polite"></p>
+								</section>
+							</section>
+
+							<section class="adm-pane" data-pane="chat" aria-label="Chat" hidden>
+								<div class="adm-grid">
+									<section class="adm-card" aria-labelledby="adm-pin-title">
+										<div class="adm-card-head">
+											<h2 id="adm-pin-title">Announcement</h2>
+										</div>
+										<p class="adm-desc">Pinned at the top of Chat and shown as a banner on everyone's home page.</p>
+										<textarea class="adm-input adm-textarea" id="admin-pin-text" maxlength="300" rows="3" placeholder="Type an announcement…" aria-label="Announcement"></textarea>
+										<div class="adm-row-end">
+											<button class="adm-btn" type="button" id="admin-pin-clear">Remove</button>
+											<button class="adm-btn primary" type="button" id="admin-pin-save">Pin it</button>
+										</div>
+										<p class="adm-status" id="admin-pin-status" aria-live="polite"></p>
+									</section>
+									<section class="adm-card adm-wide" aria-labelledby="adm-msgs-title">
+										<div class="adm-card-head">
+											<h2 id="adm-msgs-title">Latest messages</h2>
+											<span class="adm-note">Public rooms only. Private chats are never shown here.</span>
+										</div>
+										<ol class="adm-msgs" id="admin-msgs"></ol>
+										<div class="adm-row-end">
+											<label class="adm-label" for="admin-clear-room">Clear</label>
+											<select class="adm-input adm-select" id="admin-clear-room" aria-label="Room to clear"></select>
+											<button class="adm-btn danger" type="button" id="admin-clear">Clear the room</button>
+										</div>
+										<p class="adm-status" id="admin-chat-status" aria-live="polite"></p>
+									</section>
+								</div>
+							</section>
+
+							<section class="adm-pane" data-pane="log" aria-label="Audit log" hidden>
+								<section class="adm-card">
+									<div class="adm-card-head">
+										<h2>Recent actions</h2>
+										<span class="adm-note">The last 100 admin actions</span>
+									</div>
+									<ol class="adm-log" id="admin-log"></ol>
+								</section>
+							</section>
+						</div>
+					</div>
+				</main>
 				<main class="page page-settings" id="settings-main" hidden>
 					<header class="settings-header">
 						<p class="eyebrow">Site controls</p>

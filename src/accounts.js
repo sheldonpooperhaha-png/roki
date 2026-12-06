@@ -138,6 +138,11 @@ export function createAccounts({ file = null, secret, now = Date.now, maxAccount
 	return {
 		reload: load,
 		count: () => Object.keys(users).length,
+		// One account by its key (the lowercase username), without reading the file again
+		byKey(key) {
+			const u = users[key];
+			return u ? { key, name: u.name, role: u.role || null, banned: !!u.banned } : null;
+		},
 		list: () =>
 			Object.values(users).map((u) => ({ name: u.name, created: u.created, seen: u.seen || null, role: u.role || null, banned: !!u.banned })),
 		// A banned account can't log in, and its sessions stop working right away
