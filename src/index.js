@@ -18,7 +18,8 @@ import { ICON_SITES, cleanDomain, createIconCache } from "./icons.js";
 import { WISP_OPTIONS } from "./wisp-config.js";
 import { patchScramjet } from "./scramjet-patch.js";
 import { createArtCache, loadCatalogGames } from "./game-art.js";
-import { createChat, sseEvent } from "./chat.js";
+import { createChat, sseEvent, publicMessage, DEFAULT_ROOM, ROOM_WHO } from "./chat.js";
+import { createMods, PERMS, PERM_KEYS } from "./mods.js";
 import { createAccounts, validName } from "./accounts.js";
 import { createAvatars, fromDataUrl } from "./avatars.js";
 
@@ -200,7 +201,8 @@ fastify.post("/account/signup", { bodyLimit: 2048 }, async (req, reply) => {
 
 fastify.get("/account/me", (req, reply) => {
 	reply.header("Cache-Control", "no-store");
-	return { name: req.user.name, owner: req.user.role === "owner", coowner: req.user.role === "coowner" };
+	const v = viewerOf(req.user.key);
+	return { name: req.user.name, owner: v.isOwner, coowner: v.role === "coowner", perms: v.perms, mod: v.isMod };
 });
 
 fastify.post("/account/password", { bodyLimit: 2048 }, async (req, reply) => {
@@ -296,6 +298,19 @@ setTimeout(() => {
 const chat = createChat({ file: join(dataDir, "chat.json") });
 // Profile pictures (see src/avatars.js), one per account, shown in chat in place of the letter circle
 const avatars = createAvatars({ dir: join(dataDir, "avatars") });
+// Mods and the permissions the Owner gave them (see src/mods.js)
+const mods = createMods({ file: join(dataDir, "mods.json") });
+// Who an account is right now: its tag and what it may do. Owners may do everything.
+function viewerOf(key) {
+	const u = accounts.byKey(key);
+	const isOwner = !!u && u.role === "owner";
+	const perms = isOwner ? [...PERM_KEYS] : mods.perms(key);
+	return { key, name: u ? u.name : "", role: u ? u.role : null, isOwner, isMod: perms.length > 0, perms };
+}
+const can = (req, perm) => {
+	const v = viewerOf(req.user.key);
+	return v.isOwner || v.perms.includes(perm);
+};
 
 // New messages arrive here as server-sent events. A reconnecting page sends Last-Event-ID and gets what it missed.
 fastify.get("/chat/stream", (req, reply) => {
@@ -308,11 +323,24 @@ fastify.get("/chat/stream", (req, reply) => {
 		Connection: "keep-alive",
 	});
 	const after = Number(req.headers["last-event-id"]) || 0;
-	let out = "retry: 3000\n\n" + sseEvent("ready", { after, owners: accounts.owners(), coowners: accounts.coowners(), pinned: chat.pinned(), avatars: avatars.versions() });
-	for (const m of chat.history(after)) out += sseEvent("msg", m, m.id);
+	const viewer = () => viewerOf(req.user.key);
+	const me = viewer();
+	let out = "retry: 3000\n\n" + sseEvent("ready", {
+		after,
+		owners: accounts.owners(),
+		coowners: accounts.coowners(),
+		mods: mods.list().map((m) => m.name),
+		pinned: chat.pinned(),
+		avatars: avatars.versions(),
+		rooms: chat.rooms(me),
+		me: { name: me.name, owner: me.isOwner, perms: me.perms },
+		defaultRoom: DEFAULT_ROOM,
+		rules: ROOM_WHO,
+	});
+	for (const m of chat.history(after, me)) out += sseEvent("msg", publicMessage(m), m.id);
 	out += sseEvent("live", {}); // everything after this is new
 	res.write(out);
-	const stop = chat.subscribe((e) => res.write(e), req.user.name);
+	const stop = chat.subscribe((e) => res.write(e), viewer);
 	// A comment every 15 s keeps proxies in front of ROKI (CloudFront, Cloudflare) from closing a quiet stream
 	const beat = setInterval(() => res.write(": ping\n\n"), 15_000);
 	req.raw.on("close", () => {
@@ -326,9 +354,63 @@ fastify.post("/chat/send", { bodyLimit: 4096 }, async (req, reply) => {
 	if (!String(req.headers["content-type"] || "").startsWith("application/json")) {
 		return reply.code(415).send({ error: "Send the message as JSON." });
 	}
-	const r = chat.post(req.user.key, req.user.name, bodyOf(req).text);
+	const room = typeof bodyOf(req).room === "string" ? bodyOf(req).room : DEFAULT_ROOM;
+	const r = chat.post(viewerOf(req.user.key), room, bodyOf(req).text);
 	if (!r.ok) return reply.code(r.status).send({ error: r.error });
 	return { ok: true, id: r.message.id };
+});
+
+// Anyone can report a message to the mods (one open report per person per message)
+fastify.post("/chat/report", { bodyLimit: 1024 }, async (req, reply) => {
+	reply.header("Cache-Control", "no-store");
+	if (!isJson(req)) return reply.code(415).send({ error: "Send it as JSON." });
+	const r = chat.report(viewerOf(req.user.key), Number(bodyOf(req).id));
+	if (!r.ok) return reply.code(r.status).send({ error: r.error });
+	return { ok: true, duplicate: !!r.duplicate };
+});
+
+// Start (or open) a private one-person chat with another account
+fastify.post("/chat/dm", { bodyLimit: 1024 }, async (req, reply) => {
+	reply.header("Cache-Control", "no-store");
+	if (!isJson(req)) return reply.code(415).send({ error: "Send it as JSON." });
+	const name = typeof bodyOf(req).name === "string" ? bodyOf(req).name.trim() : "";
+	const other = validName(name) ? accounts.byKey(name.toLowerCase()) : null;
+	if (!other) return reply.code(404).send({ error: "No account with that username." });
+	const me = viewerOf(req.user.key);
+	if (other.key === me.key) return reply.code(400).send({ error: "Pick someone other than yourself." });
+	if (other.banned) return reply.code(400).send({ error: "That account can't chat right now." });
+	const room = chat.openDM(me, other);
+	const text = bodyOf(req).text;
+	if (typeof text === "string" && text.trim()) {
+		const sent = chat.post(me, room.id, text);
+		if (!sent.ok) return reply.code(sent.status).send({ error: sent.error, id: room.id });
+	}
+	return { ok: true, id: room.id };
+});
+
+// Open reports, for mods with the Review reports permission
+fastify.get("/chat/reports", (req, reply) => {
+	reply.header("Cache-Control", "no-store");
+	if (!can(req, "reports")) return reply.code(403).send({ error: "You can't review reports." });
+	return { reports: chat.openReports() };
+});
+fastify.post("/chat/reports/resolve", { bodyLimit: 1024 }, async (req, reply) => {
+	reply.header("Cache-Control", "no-store");
+	if (!isJson(req)) return reply.code(415).send({ error: "Send it as JSON." });
+	if (!can(req, "reports")) return reply.code(403).send({ error: "You can't review reports." });
+	const id = Number(bodyOf(req).id);
+	const action = bodyOf(req).action;
+	const report = chat.openReports().find((r) => r.id === id);
+	if (!report) return reply.code(404).send({ error: "That report is already handled." });
+	if (action === "delete") {
+		if (!can(req, "delete")) return reply.code(403).send({ error: "You can't delete messages." });
+		chat.remove(report.msgId);
+		chat.resolveReport(id, "deleted");
+		logAdmin(req, `deleted a reported message from ${report.name}`);
+	} else {
+		chat.resolveReport(id, "dismissed");
+	}
+	return { ok: true };
 });
 
 // Your own profile picture, sent as a data: URL. The chat page shows the new one to everyone right away.
@@ -383,6 +465,20 @@ async function ownerOnly(req, reply) {
 	if (req.method === "POST" && !isJson(req)) return reply.code(415).send({ error: "Send it as JSON." });
 }
 const admin = (path, handler) => fastify.post(path, { preHandler: ownerOnly, bodyLimit: 4096 }, handler);
+// Moderation: the Owner, or a mod who was given this permission
+const modAction = (perm, path, handler) =>
+	fastify.post(
+		path,
+		{
+			preHandler: async (req, reply) => {
+				reply.header("Cache-Control", "no-store");
+				if (!isJson(req)) return reply.code(415).send({ error: "Send it as JSON." });
+				if (!can(req, perm)) return reply.code(403).send({ error: "You don't have permission to do that." });
+			},
+			bodyLimit: 4096,
+		},
+		handler,
+	);
 const MUTE_TIMES = { "10m": 10 * 60 * 1000, "1h": 60 * 60 * 1000, "1d": 24 * 60 * 60 * 1000, forever: null };
 const MUTE_WORDS = { "10m": "10 minutes", "1h": "1 hour", "1d": "1 day", forever: "until unmuted" };
 // The account an admin action is about (refusing the owner's own account where that would lock them out)
@@ -420,49 +516,121 @@ fastify.get("/admin/state", { preHandler: ownerOnly }, async (req) => {
 				return { ...a, online: online.has(key), muted: muted.has(key), mutedUntil: muted.get(key) ?? null };
 			})
 			.sort((x, y) => Number(y.online) - Number(x.online) || (y.seen || y.created) - (x.seen || x.created)),
+		hourly: chat.hourly(),
 		pinned: chat.pinned(),
-		messages: chat.history().slice(-40),
-		log: adminLog.slice(-30).reverse(),
+		// The Owner sees public rooms only; one-person chats stay private
+		messages: chat
+			.history(0, viewerOf(req.user.key))
+			.filter((m) => !chat.room(m.room)?.dm)
+			.slice(-40)
+			.reverse()
+			.map((m) => ({ ...m, roomName: chat.room(m.room)?.name || "" })),
+		rooms: chat.rooms(viewerOf(req.user.key)).filter((r) => !r.dm),
+		reports: chat.openReports(),
+		// Pictures that changed since the Owner last looked at them
+		pictures: Object.entries(avatars.versions())
+			.filter(([key, v]) => (chat.reviewed()[key] ?? 0) !== v)
+			.map(([key, v]) => ({ key, v })),
+		mods: mods.list().map((m) => ({ name: m.name, perms: m.perms })),
+		perms: PERMS,
+		log: adminLog.slice(-100).reverse(),
 	};
 });
 
-admin("/admin/chat/delete", async (req, reply) => {
+modAction("delete", "/admin/chat/delete", async (req, reply) => {
 	const id = Number(bodyOf(req).id);
-	const m = chat.history().find((x) => x.id === id);
+	const m = chat.message(id);
 	if (!m || !chat.remove(id)) return reply.code(404).send({ error: "That message is already gone." });
 	logAdmin(req, `deleted a message from ${m.name}`);
 	return { ok: true };
 });
-admin("/admin/chat/avatar/remove", async (req, reply) => {
+modAction("pictures", "/admin/chat/avatar/remove", async (req, reply) => {
 	const name = bodyOf(req).name;
 	if (!validName(name) || !avatars.remove(name)) return reply.code(404).send({ error: "That account has no picture." });
 	chat.notify("avatar", { name: name.toLowerCase(), v: null });
 	logAdmin(req, `removed ${name}'s profile picture`);
 	return { ok: true };
 });
-
-admin("/admin/chat/clear", async (req) => {
-	chat.clear();
-	logAdmin(req, "cleared the chat");
+// Marks a new picture as looked at, so it leaves "Needs review"
+modAction("pictures", "/admin/picture/reviewed", async (req, reply) => {
+	const name = bodyOf(req).name;
+	const v = validName(name) ? avatars.versions()[name.toLowerCase()] : undefined;
+	if (!v) return reply.code(404).send({ error: "That account has no picture." });
+	chat.markReviewed(name.toLowerCase(), v);
 	return { ok: true };
 });
-admin("/admin/chat/mute", async (req, reply) => {
+
+admin("/admin/chat/clear", async (req, reply) => {
+	const room = typeof bodyOf(req).room === "string" ? bodyOf(req).room : DEFAULT_ROOM;
+	const target_ = chat.room(room);
+	if (!target_ || target_.dm) return reply.code(404).send({ error: "That room isn't there." });
+	chat.clearRoom(room);
+	logAdmin(req, `cleared ${chat.room(room).name}`);
+	return { ok: true };
+});
+modAction("mute", "/admin/chat/mute", async (req, reply) => {
 	const acct = target(req, reply, { notSelf: "You can't mute yourself." });
 	if (!acct) return;
+	if (acct.role === "owner") return reply.code(400).send({ error: "Owners can't be muted." });
 	const time = bodyOf(req).time;
 	if (!(time in MUTE_TIMES)) return reply.code(400).send({ error: "Pick how long to mute them." });
 	chat.mute(acct.name.toLowerCase(), acct.name, MUTE_TIMES[time]);
 	logAdmin(req, `muted ${acct.name} (${MUTE_WORDS[time]})`);
 	return { ok: true };
 });
-admin("/admin/chat/unmute", async (req, reply) => {
+modAction("mute", "/admin/chat/unmute", async (req, reply) => {
 	const acct = target(req, reply);
 	if (!acct) return;
 	chat.unmute(acct.name.toLowerCase());
 	logAdmin(req, `unmuted ${acct.name}`);
 	return { ok: true };
 });
-admin("/admin/pin", async (req, reply) => {
+// Mods: the Owner picks which permissions each one has. An empty list takes the mod away.
+admin("/admin/mods/set", async (req, reply) => {
+	const acct = target(req, reply, { notSelf: "You can't change your own permissions here." });
+	if (!acct) return;
+	if (acct.role === "owner") return reply.code(400).send({ error: "Owners already have every permission." });
+	const perms = Array.isArray(bodyOf(req).perms) ? bodyOf(req).perms.filter((p) => PERM_KEYS.includes(p)) : [];
+	const had = mods.perms(acct.name.toLowerCase()).length > 0;
+	const now = mods.set(acct.name.toLowerCase(), acct.name, perms, req.user.name);
+	if (!now.length && had) logAdmin(req, `took away ${acct.name}'s mod`);
+	else if (now.length) logAdmin(req, `${had ? "changed" : "gave"} ${acct.name}'s mod permissions (${now.map((p) => PERMS[p].toLowerCase()).join(", ")})`);
+	return { ok: true, perms: now };
+});
+
+// Rooms: the Owner makes, renames, locks, archives and deletes them
+admin("/admin/rooms/create", async (req, reply) => {
+	const who = bodyOf(req).who;
+	const r = chat.createRoom({ name: bodyOf(req).name, who: ROOM_WHO.includes(who) ? who : "everyone" });
+	if (!r.ok) return reply.code(400).send({ error: r.error });
+	logAdmin(req, `created the room ${String(bodyOf(req).name).trim()}`);
+	return { ok: true, id: r.id };
+});
+admin("/admin/rooms/update", async (req, reply) => {
+	const body = bodyOf(req);
+	const before = chat.room(body.id);
+	if (!before) return reply.code(404).send({ error: "That room isn't there." });
+	const changes = {};
+	for (const k of ["name", "who", "locked", "archived"]) if (k in body) changes[k] = body[k];
+	const r = chat.updateRoom(body.id, changes);
+	if (!r.ok) return reply.code(400).send({ error: r.error });
+	const what = [];
+	if (changes.name && changes.name !== before.name) what.push(`renamed #${before.name} to ${r.room.name}`);
+	if ("locked" in changes && before.locked !== !!changes.locked) what.push(`${changes.locked ? "locked" : "unlocked"} #${before.name}`);
+	if ("archived" in changes && before.archived !== !!changes.archived) what.push(`${changes.archived ? "archived" : "restored"} #${before.name}`);
+	if ("who" in changes && before.who !== changes.who) what.push(`set who can post in #${before.name} to ${changes.who}`);
+	for (const w of what) logAdmin(req, w);
+	return { ok: true, room: r.room };
+});
+admin("/admin/rooms/delete", async (req, reply) => {
+	const id = bodyOf(req).id;
+	const before = chat.room(id);
+	if (!before || !chat.deleteRoom(id)) return reply.code(400).send({ error: "That room can't be deleted." });
+	logAdmin(req, `deleted the room ${before.name}`);
+	return { ok: true };
+});
+
+modAction("pin", "/admin/pin", async (req, reply) => {
 	const text = bodyOf(req).text;
 	const r = chat.setPinned(typeof text === "string" && text.trim() ? text : null, req.user.name);
 	if (!r.ok) return reply.code(400).send({ error: r.error });
