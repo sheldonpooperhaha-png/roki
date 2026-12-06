@@ -3,7 +3,12 @@
 import { readFileSync, renameSync, writeFileSync, mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 
+// The admin panel is split into permissions: "panel" opens the page, the rest unlock its parts.
+// Giving mods, account actions (ban, reset, delete, owner) always stay with the Owner.
 export const PERMS = {
+	panel: "Open the admin panel",
+	accounts: "See the accounts list",
+	rooms: "Manage chat rooms",
 	reports: "Review reports",
 	mute: "Mute people",
 	delete: "Delete messages",

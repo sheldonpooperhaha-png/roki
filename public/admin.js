@@ -34,13 +34,15 @@
 	const findEl = $("admin-find");
 
 	const TABS = {
-		overview: ["Overview", "Only Owner accounts can see this page."],
+		overview: ["Overview", "Owners, and the mods the Owner allows, can see this page."],
 		accounts: ["Accounts", "Everyone with a ROKI account. Give people mod, mute them or ban them."],
 		chat: ["Chat", "Announcements, the latest messages and the rooms."],
 		log: ["Audit log", "Every admin action, newest first."],
 	};
 
 	let me = "";
+	let isOwner = false;
+	let grants = {}; // what this viewer may do here (the server sends it)
 	let showing = false;
 	let timer = null;
 	let pinLoaded = false;
@@ -57,7 +59,7 @@
 	fetch("/account/me", { cache: "no-store" })
 		.then((r) => (r.ok ? r.json() : null))
 		.then((d) => {
-			if (d && d.owner) navBtn.hidden = false;
+			if (d && (d.owner || (d.perms || []).includes("panel"))) navBtn.hidden = false;
 		})
 		.catch(() => {});
 
@@ -143,6 +145,28 @@
 		showTab(t.dataset.tab);
 		refresh(true); // show what's new as soon as the tab opens
 	});
+
+	// Hide the tabs, cards and buttons this viewer's permissions don't cover
+	function applyGrants() {
+		const show = (node, on) => {
+			if (node) node.hidden = !on;
+		};
+		const card = (id) => $(id)?.closest(".adm-card");
+		const tab = (name) => page.querySelector(`button.adm-tab[data-tab="${name}"]`);
+		show(tab("accounts"), !!grants.accounts);
+		show(tab("log"), !!grants.audit);
+		show(tab("chat"), !!(grants.pin || grants.delete || grants.mute || grants.rooms));
+		show(card("admin-review"), !!(grants.reports || grants.pictures));
+		show(card("mod-form"), isOwner);
+		show(card("admin-rooms"), !!grants.rooms);
+		show(card("admin-log-mini"), !!grants.audit);
+		show(card("admin-pin-text"), !!grants.pin);
+		show(card("admin-msgs"), !!(grants.delete || grants.mute || grants.rooms));
+		show($("admin-clear")?.parentElement, !!grants.rooms);
+		// If the tab you're on was taken away, move to the overview
+		const current = page.querySelector("button.adm-tab[aria-current=\"page\"]");
+		if (current && current.hidden) showTab("overview");
+	}
 
 	/* ---------- Drawing ---------- */
 	function drawStats(s, needs) {
@@ -294,9 +318,9 @@
 			if (self) {
 				actions.append(el("span", "adm-you", "That's you"));
 			} else {
-				if (a.muted) {
+				if (grants.mute && a.muted) {
 					actions.append(actionBtn("Unmute", "unmute", a.name));
-				} else {
+				} else if (grants.mute) {
 					const sel = el("select", "adm-select small");
 					sel.setAttribute("aria-label", `Mute ${a.name}`);
 					for (const [v, t] of [["", "Mute…"], ["10m", "10 minutes"], ["1h", "1 hour"], ["1d", "1 day"], ["forever", "Until unmuted"]]) {
@@ -307,12 +331,14 @@
 					sel.dataset.name = a.name;
 					actions.append(sel);
 				}
-				if (a.role !== "owner") actions.append(actionBtn(modsByName.has(a.name.toLowerCase()) ? "Edit mod" : "Give mod", "givemod", a.name));
-				actions.append(actionBtn("Reset password", "reset", a.name));
-				actions.append(actionBtn(a.banned ? "Unban" : "Ban", a.banned ? "unban" : "ban", a.name, !a.banned));
-				actions.append(actionBtn(a.role === "owner" ? "Remove Owner" : "Make Owner", a.role === "owner" ? "unowner" : "owner", a.name));
-				if (a.role !== "owner") actions.append(actionBtn(a.role === "coowner" ? "Remove Co-Owner" : "Make Co-Owner", a.role === "coowner" ? "uncoowner" : "coowner", a.name));
-				actions.append(actionBtn("Delete", "delete", a.name, true));
+				if (isOwner) {
+					if (a.role !== "owner") actions.append(actionBtn(modsByName.has(a.name.toLowerCase()) ? "Edit mod" : "Give mod", "givemod", a.name));
+					actions.append(actionBtn("Reset password", "reset", a.name));
+					actions.append(actionBtn(a.banned ? "Unban" : "Ban", a.banned ? "unban" : "ban", a.name, !a.banned));
+					actions.append(actionBtn(a.role === "owner" ? "Remove Owner" : "Make Owner", a.role === "owner" ? "unowner" : "owner", a.name));
+					if (a.role !== "owner") actions.append(actionBtn(a.role === "coowner" ? "Remove Co-Owner" : "Make Co-Owner", a.role === "coowner" ? "uncoowner" : "coowner", a.name));
+					actions.append(actionBtn("Delete", "delete", a.name, true));
+				}
 			}
 			tr.append(nameCell, joined, seen, actionsCell);
 			rows.push(tr);
@@ -384,12 +410,14 @@
 				top.append(el("strong", "", m.name), el("span", "adm-muted", `#${m.roomName || "roki-chat"} · ${timeFmt.format(new Date(m.at))}`));
 				const text = el("p", "adm-msg-text", m.text);
 				const btns = el("div", "adm-item-btns");
-				const del = el("button", "adm-btn small danger", "Delete");
-				del.type = "button";
-				del.dataset.act = "delmsg";
-				del.dataset.id = String(m.id);
-				btns.append(del);
-				if (m.name !== me) {
+				if (grants.delete) {
+					const del = el("button", "adm-btn small danger", "Delete");
+					del.type = "button";
+					del.dataset.act = "delmsg";
+					del.dataset.id = String(m.id);
+					btns.append(del);
+				}
+				if (grants.mute && m.name !== me) {
 					const mute = el("button", "adm-btn small", "Mute 10 min");
 					mute.type = "button";
 					mute.dataset.act = "mute10";
@@ -538,7 +566,7 @@
 		try {
 			const r = await fetch("/admin/state", { cache: "no-store" });
 			if (r.status === 403) {
-				say(accStatus, "Only Owner accounts can use this page.", true);
+				say(accStatus, "You don't have access to the admin panel.", true);
 				return;
 			}
 			d = await r.json();
@@ -547,7 +575,10 @@
 			return;
 		}
 		me = d.me;
+		isOwner = !!d.owner;
+		grants = d.grants || {};
 		perms = d.perms || perms;
+		applyGrants();
 		drawMods(d.mods || []);
 		const needs = (d.reports || []).length + (d.pictures || []).length;
 		drawStats(d.stats, needs);

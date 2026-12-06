@@ -465,6 +465,25 @@ async function ownerOnly(req, reply) {
 	if (req.method === "POST" && !isJson(req)) return reply.code(415).send({ error: "Send it as JSON." });
 }
 const admin = (path, handler) => fastify.post(path, { preHandler: ownerOnly, bodyLimit: 4096 }, handler);
+// Admin panel actions: the Owner, or a mod who has the admin panel AND this permission
+const adminPanel = (perm, path, handler) =>
+	fastify.post(
+		path,
+		{
+			preHandler: async (req, reply) => {
+				reply.header("Cache-Control", "no-store");
+				if (!isJson(req)) return reply.code(415).send({ error: "Send it as JSON." });
+				if (!can(req, "panel") || !can(req, perm)) return reply.code(403).send({ error: "You don't have permission to do that." });
+			},
+			bodyLimit: 4096,
+		},
+		handler,
+	);
+// Opening the admin page: the Owner, or a mod with the admin panel permission
+async function panelOnly(req, reply) {
+	reply.header("Cache-Control", "no-store");
+	if (!req.user || !can(req, "panel")) return reply.code(403).send({ error: "Only the Owner and mods the Owner allows can use this page." });
+}
 // Moderation: the Owner, or a mod who was given this permission
 const modAction = (perm, path, handler) =>
 	fastify.post(
@@ -496,12 +515,18 @@ function target(req, reply, { notSelf } = {}) {
 	return acct;
 }
 
-fastify.get("/admin/state", { preHandler: ownerOnly }, async (req) => {
+fastify.get("/admin/state", { preHandler: panelOnly }, async (req) => {
 	const online = new Set(chat.onlineNames().map((n) => n.toLowerCase()));
 	const muted = new Map(chat.mutes().map((m) => [m.key, m.until]));
 	const mem = process.memoryUsage();
+	// What this viewer may see on the page. The page hides the parts they can't use, and the server
+	// leaves their data out too.
+	const v = viewerOf(req.user.key);
+	const grants = Object.fromEntries(PERM_KEYS.map((p) => [p, v.isOwner || v.perms.includes(p)]));
 	return {
 		me: req.user.name,
+		owner: v.isOwner,
+		grants,
 		stats: {
 			onlineNow: online.size,
 			accounts: accounts.count(),
@@ -509,13 +534,15 @@ fastify.get("/admin/state", { preHandler: ownerOnly }, async (req) => {
 			uptimeSec: Math.round(process.uptime()),
 			memoryMB: Math.round(mem.rss / 1048576),
 		},
-		accounts: accounts
-			.list()
-			.map((a) => {
-				const key = a.name.toLowerCase();
-				return { ...a, online: online.has(key), muted: muted.has(key), mutedUntil: muted.get(key) ?? null };
-			})
-			.sort((x, y) => Number(y.online) - Number(x.online) || (y.seen || y.created) - (x.seen || x.created)),
+		accounts: !grants.accounts
+			? []
+			: accounts
+					.list()
+					.map((a) => {
+						const key = a.name.toLowerCase();
+						return { ...a, online: online.has(key), muted: muted.has(key), mutedUntil: muted.get(key) ?? null };
+					})
+					.sort((x, y) => Number(y.online) - Number(x.online) || (y.seen || y.created) - (x.seen || x.created)),
 		hourly: chat.hourly(),
 		pinned: chat.pinned(),
 		// The Owner sees public rooms only; one-person chats stay private
@@ -526,14 +553,17 @@ fastify.get("/admin/state", { preHandler: ownerOnly }, async (req) => {
 			.reverse()
 			.map((m) => ({ ...m, roomName: chat.room(m.room)?.name || "" })),
 		rooms: chat.rooms(viewerOf(req.user.key)).filter((r) => !r.dm),
-		reports: chat.openReports(),
+		reports: grants.reports ? chat.openReports() : [],
 		// Pictures that changed since the Owner last looked at them
-		pictures: Object.entries(avatars.versions())
-			.filter(([key, v]) => (chat.reviewed()[key] ?? 0) !== v)
-			.map(([key, v]) => ({ key, v })),
-		mods: mods.list().map((m) => ({ name: m.name, perms: m.perms })),
+		pictures: grants.pictures
+			? Object.entries(avatars.versions())
+					.filter(([key, v]) => (chat.reviewed()[key] ?? 0) !== v)
+					.map(([key, v]) => ({ key, v }))
+			: [],
+		// Only the Owner sees and changes who the mods are
+		mods: v.isOwner ? mods.list().map((m) => ({ name: m.name, perms: m.perms })) : [],
 		perms: PERMS,
-		log: adminLog.slice(-100).reverse(),
+		log: grants.audit ? adminLog.slice(-100).reverse() : [],
 	};
 });
 
@@ -560,7 +590,7 @@ modAction("pictures", "/admin/picture/reviewed", async (req, reply) => {
 	return { ok: true };
 });
 
-admin("/admin/chat/clear", async (req, reply) => {
+adminPanel("rooms", "/admin/chat/clear", async (req, reply) => {
 	const room = typeof bodyOf(req).room === "string" ? bodyOf(req).room : DEFAULT_ROOM;
 	const target_ = chat.room(room);
 	if (!target_ || target_.dm) return reply.code(404).send({ error: "That room isn't there." });
@@ -599,14 +629,14 @@ admin("/admin/mods/set", async (req, reply) => {
 });
 
 // Rooms: the Owner makes, renames, locks, archives and deletes them
-admin("/admin/rooms/create", async (req, reply) => {
+adminPanel("rooms", "/admin/rooms/create", async (req, reply) => {
 	const who = bodyOf(req).who;
 	const r = chat.createRoom({ name: bodyOf(req).name, who: ROOM_WHO.includes(who) ? who : "everyone" });
 	if (!r.ok) return reply.code(400).send({ error: r.error });
 	logAdmin(req, `created the room ${String(bodyOf(req).name).trim()}`);
 	return { ok: true, id: r.id };
 });
-admin("/admin/rooms/update", async (req, reply) => {
+adminPanel("rooms", "/admin/rooms/update", async (req, reply) => {
 	const body = bodyOf(req);
 	const before = chat.room(body.id);
 	if (!before) return reply.code(404).send({ error: "That room isn't there." });
@@ -622,7 +652,7 @@ admin("/admin/rooms/update", async (req, reply) => {
 	for (const w of what) logAdmin(req, w);
 	return { ok: true, room: r.room };
 });
-admin("/admin/rooms/delete", async (req, reply) => {
+adminPanel("rooms", "/admin/rooms/delete", async (req, reply) => {
 	const id = bodyOf(req).id;
 	const before = chat.room(id);
 	if (!before || !chat.deleteRoom(id)) return reply.code(400).send({ error: "That room can't be deleted." });
