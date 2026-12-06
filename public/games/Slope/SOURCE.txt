@@ -1,0 +1,3 @@
+Build source: https://github.com/gn-math/assets/tree/51462750d29b68ac1e33887c1bf13d9c478d5ead/198
+UGS filename: clslopeplus.html
+Runtime and build files are local under Build/ and TemplateData/.

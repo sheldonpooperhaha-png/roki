@@ -1,0 +1,2 @@
+Build source: https://github.com/nypdv1/Slope-2/tree/main/Components
+The external GameInit and gameUrl wrapper was replaced with a local Unity loader page; only the Unity runtime and build files are included.
