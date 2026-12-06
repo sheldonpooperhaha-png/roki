@@ -158,6 +158,7 @@
 		show(tab("chat"), !!(grants.pin || grants.delete || grants.mute || grants.rooms));
 		show(card("admin-review"), !!(grants.reports || grants.pictures));
 		show(card("mod-form"), isOwner);
+		show(card("dm-form"), isOwner);
 		show(card("admin-rooms"), !!grants.rooms);
 		show(card("admin-log-mini"), !!grants.audit);
 		show(card("admin-pin-text"), !!grants.pin);
