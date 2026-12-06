@@ -24,6 +24,7 @@
 		["candy", "Candy"],
 		["classic", "Classic (ROKI 2)"],
 		["eclipse", "Eclipse (high contrast)"],
+		["christmas", "Christmas"],
 	];
 	// Themes from before ROKI 3 carry over to the closest new one
 	const OLD_THEMES = { legacy: "night", blue: "ocean", midnight: "night", sunset: "dusk", contrast: "eclipse" };
