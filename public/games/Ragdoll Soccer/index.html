@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#b7efff">
+  <title>Ragdoll Soccer</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: #b7efff; }
+    #gameContainer { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; overflow: hidden; background: #b7efff; }
+    #gameContainer canvas { display: block; width: 100% !important; height: 100% !important; outline: none; }
+    #loading { position: fixed; inset: 0; z-index: 2; display: grid; place-items: center; color: #fff; background: #231f20; font: 600 16px Arial, sans-serif; }
+    #loading[hidden] { display: none; }
+    #loading span { text-align: center; }
+    #progress { width: min(280px, 70vw); height: 7px; margin-top: 12px; overflow: hidden; border-radius: 99px; background: #ffffff35; }
+    #progress > i { display: block; width: 0; height: 100%; border-radius: inherit; background: #70e1ff; transition: width 120ms linear; }
+    #fullscreen { position: fixed; z-index: 3; right: 12px; bottom: 12px; padding: 9px 12px; border: 1px solid #ffffff66; border-radius: 8px; color: #fff; background: #101828cc; font: 600 13px Arial, sans-serif; cursor: pointer; }
+  </style>
+  <script src="./Build/ragdoll-soccer.js"></script>
+</head>
+<body>
+  <div id="gameContainer" aria-label="Ragdoll Soccer game"></div>
+  <div id="loading" role="status"><span>Loading Ragdoll Soccer<div id="progress"><i></i></div></span></div>
+  <button id="fullscreen" type="button">Fullscreen</button>
+  <script>
+    const loading = document.querySelector("#loading");
+    const progressBar = document.querySelector("#progress > i");
+    function UnityProgress(instance, progress) {
+      const ratio = typeof progress === "number" ? progress : progress === "complete" ? 1 : 0;
+      progressBar.style.width = `${Math.max(0, Math.min(100, ratio * 100))}%`;
+      if (ratio >= 1) loading.hidden = true;
+    }
+    const gameInstance = UnityLoader.instantiate("gameContainer", "./Build/ragdoll-soccer.json", {
+      onProgress: UnityProgress,
+      Module: { onRuntimeInitialized() { loading.hidden = true; } }
+    });
+    document.querySelector("#fullscreen").addEventListener("click", () => {
+      if (document.fullscreenElement) document.exitFullscreen();
+      else document.querySelector("#gameContainer").requestFullscreen?.();
+    });
+  </script>
+</body>
+</html>

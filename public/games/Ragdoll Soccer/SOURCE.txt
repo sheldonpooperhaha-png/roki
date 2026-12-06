@@ -1,0 +1,11 @@
+Ragdoll Soccer web build
+
+The Unity loader, JSON manifest, game data, and WebAssembly files are stored locally in this folder.
+
+Original loader source:
+https://cdn.jsdelivr.net/gh/gertdoro/Kubeflow@c8e1bf03d9c16cfc040f744be5b7d77350e8dfd6/profile-controller/api/v1/ragdoll-soccer.js
+
+Original Unity build source:
+https://cdn.jsdelivr.net/gh/gertdoro/Kubeflow@ee7e5c05db45dbe796e289c6c1cbbde8e328ad44/profile-controller/api/v1/
+
+Cover supplied by the user as jurassic woah.webp.

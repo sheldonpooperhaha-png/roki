@@ -1,0 +1,15 @@
+{
+"companyName": "TwoPlayerGames",
+"productName": "RagdollSoccer",
+"productVersion": "0.1",
+"dataUrl": "ragdoll-soccer.data.unityweb",
+"wasmCodeUrl": "ragdoll-soccer.wasm.code.unityweb",
+"wasmFrameworkUrl": "ragdoll-soccer.wasm.framework.unityweb",
+"graphicsAPI": ["WebGL 2.0","WebGL 1.0"],
+"webglContextAttributes": {"preserveDrawingBuffer": false},
+"splashScreenStyle": "Dark",
+"backgroundColor": "#231F20",
+"developmentBuild": false,
+"multithreading": false,
+"unityVersion": "2019.3.15f1"
+}
