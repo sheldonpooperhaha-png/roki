@@ -1,0 +1,5 @@
+Duck Life 5 browser build
+
+The SWF is stored locally as game.swf and runs with the shared local Ruffle player.
+Original game asset source: https://cdn.jsdelivr.net/gh/jackilyna/web-flash@eeca0ee340c64e455095970004dfce5a9c6e791a/webfl/dlife.swf
+Cover: Duck Life 5 icon from Google Play

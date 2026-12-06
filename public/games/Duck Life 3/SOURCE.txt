@@ -1,0 +1,5 @@
+Duck Life 3 browser build
+
+The SWF is stored locally as game.swf and runs with the shared local Ruffle player.
+Original game asset source: https://cdn.jsdelivr.net/gh/markrosenbaum/some-repo@aeb3030a3fb90987658ff4ee1063c64f6206152f/dl3/ducklife3game.swf
+Cover: dl3.webp
