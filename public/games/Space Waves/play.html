@@ -44,12 +44,46 @@
         productName: 'Space Waves',
         productVersion: '1.0',
         webglContextAttributes: { preserveDrawingBuffer: false, powerPreference: 'low-power' },
-        devicePixelRatio: 0.75,
+        devicePixelRatio: 0.6,
         runInBackground: false,
         showBanner(message) {
           error.hidden = false;
           error.textContent = message;
         },
+      };
+
+      // Cap Unity's animation loop to 30 fps so the WebGL build doesn't
+      // continuously max out the GPU on low-power school computers.
+      const nativeRequestAnimationFrame = window.requestAnimationFrame.bind(window);
+      const nativeCancelAnimationFrame = window.cancelAnimationFrame.bind(window);
+      const pendingFrames = new Map();
+      const frameInterval = 1000 / 30;
+      let nextFrameId = 1;
+      let lastFrameTime = 0;
+      window.requestAnimationFrame = (callback) => {
+        const id = nextFrameId++;
+        const frame = { timer: 0, raf: 0 };
+        const delay = Math.max(0, frameInterval - (performance.now() - lastFrameTime));
+        frame.timer = window.setTimeout(() => {
+          frame.timer = 0;
+          frame.raf = nativeRequestAnimationFrame((time) => {
+            pendingFrames.delete(id);
+            lastFrameTime = time;
+            callback(time);
+          });
+        }, delay);
+        pendingFrames.set(id, frame);
+        return id;
+      };
+      window.cancelAnimationFrame = (id) => {
+        const frame = pendingFrames.get(id);
+        if (frame) {
+          if (frame.timer) window.clearTimeout(frame.timer);
+          if (frame.raf) nativeCancelAnimationFrame(frame.raf);
+          pendingFrames.delete(id);
+        } else {
+          nativeCancelAnimationFrame(id);
+        }
       };
 
       document.querySelector('#fullscreen').addEventListener('click', () => {
@@ -91,4 +125,3 @@
     </script>
   </body>
 </html>
-
