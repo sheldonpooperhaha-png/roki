@@ -1,0 +1,3 @@
+Source: https://github.com/bubbls/UGS-Assets/tree/9cf433220236bb0471ab3a68ec8fe3e0a2799e36/ragdoll-drop
+Source commit: 9cf433220236bb0471ab3a68ec8fe3e0a2799e36
+The Unity build, Poki loader files, and split WASM parts are stored locally under this folder.
