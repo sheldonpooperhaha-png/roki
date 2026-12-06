@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#5FDEE7">
+  <title>House of Hazards</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: #5FDEE7; }
+    #gameContainer { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; overflow: hidden; background: #5FDEE7; }
+    #gameContainer canvas { display: block; width: 100% !important; height: 100% !important; outline: none; }
+    .logo { position: absolute; top: 50%; left: 50%; width: 154px; height: 130px; transform: translate(-50%, -50%); }
+    .progress { position: absolute; top: calc(50% + 74px); left: 50%; width: min(280px, 72vw); height: 8px; overflow: hidden; transform: translateX(-50%); border-radius: 99px; background: #ffffff70; }
+    .progress .empty, .progress .full { position: absolute; inset: 0 auto 0 0; border-radius: inherit; }
+    .progress .empty { background: #ffffff45; }
+    .progress .full { background: #157d88; }
+  </style>
+  <script src="./TemplateData/UnityProgress.js"></script>
+  <script src="./Build/UnityLoader.js"></script>
+</head>
+<body>
+  <main id="gameContainer" aria-label="House of Hazards game"></main>
+  <script>
+    const gameInstance = UnityLoader.instantiate("gameContainer", "./Build/build.json", {
+      onProgress: UnityProgress,
+      Module: {
+        onRuntimeInitialized() {
+          if (gameInstance && gameInstance.logo) gameInstance.logo.style.display = "none";
+          if (gameInstance && gameInstance.progress) gameInstance.progress.style.display = "none";
+        }
+      }
+    });
+  </script>
+</body>
+</html>

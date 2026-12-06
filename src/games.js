@@ -1,11 +1,11 @@
 // ROKI games: anything in public/games shows up on the Games page.
 // A game is either a folder with an index.html inside, or a single .html file.
-// For a picture, add cover.png / .jpg / .webp / .gif / .svg inside the folder,
+// For a picture, add cover.png / .jpg / .webp / .avif / .gif / .svg inside the folder,
 // or an image with the same name next to a single file (snake.html + snake.png).
 import { readdirSync, existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
-const COVER_EXTS = [".gif", ".png", ".jpg", ".jpeg", ".webp", ".svg"];
+const COVER_EXTS = [".gif", ".png", ".jpg", ".jpeg", ".webp", ".avif", ".svg"];
 
 function pokiCover(dir) {
 	try {

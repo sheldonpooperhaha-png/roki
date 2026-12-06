@@ -1,0 +1,10 @@
+House of Hazards — locally hosted Unity WebGL build
+
+The supplied UGS HTML referenced the build hosted at:
+https://github.com/goobertime/math/tree/12f2387f37be9b093112414ab5e6ab148c154c94/newgames/houseofhazards
+
+UnityProgress.js source:
+https://github.com/lee2sman/everyday/tree/d45d601d2c4d60adf809a0b677c00b7d12aba7e9/96/TemplateData
+
+The UGS HTML's third-party S3 script was left out; the linked URL returned 404 when checked and it is not referenced by the Unity build manifest.
+The cover.avif image was supplied by the site owner and is 512x512.
