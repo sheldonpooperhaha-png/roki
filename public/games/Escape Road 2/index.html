@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en-us">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' data: blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data: blob:; connect-src 'self' data: blob:; worker-src 'self' blob:; frame-src 'self' blob:; object-src 'none'">
+  <link rel="stylesheet" href="theme/game.css">
+  <title>Escape Road 2</title>
+  <style>
+    html, body { width:100%; height:100%; margin:0; overflow:hidden; background:#0a0a0a; }
+    #unity-container { position:absolute; inset:0; width:100%; height:100%; }
+    #unity-canvas { width:100%; height:100%; display:block; background:#0a0a0a; }
+    #loadingBlock { position:fixed; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; background:#101010 url("loading.png") center/cover no-repeat; color:#fff; font:24px Arial,sans-serif; z-index:2; }
+    #loadingBlock img { max-width:min(50vw,360px); max-height:45vh; object-fit:contain; }
+    #progress { width:min(70vw,500px); height:12px; margin-top:20px; border:1px solid #fff; }
+    #progress-fill { width:0; height:100%; background:#ff3814; }
+  </style>
+</head>
+<body>
+  <div id="unity-container" style="display:none"><canvas id="unity-canvas" tabindex="-1"></canvas></div>
+  <div id="loadingBlock"><img src="logo.png" alt="Escape Road 2"><div id="status">Loading game…</div><div id="progress"><div id="progress-fill"></div></div></div>
+  <script>
+    // ROKI is serving the game locally; portal analytics, ads, and account services are omitted.
+    function firebaseSetUserProperties() {}
+    function firebaseLogEvent() {}
+    function firebaseLogEventParameter() {}
+    window.GMSOFT_OPTIONS = { domainHost: location.host, eventLog: false };
+    window.gmEvent = function () {};
+    const build = "Build/escape-road-2-v25102308";
+    const canvas = document.getElementById("unity-canvas");
+    const loading = document.getElementById("loadingBlock");
+    const status = document.getElementById("status");
+    const fill = document.getElementById("progress-fill");
+    const config = {
+      dataUrl: build + ".data.unityweb",
+      frameworkUrl: build + ".framework.js.unityweb",
+      codeUrl: build + ".wasm.unityweb",
+      streamingAssetsUrl: "StreamingAssets",
+      companyName: "AZ Games",
+      productName: "Escape Road 2",
+      productVersion: "25102308"
+    };
+    const script = document.createElement("script");
+    script.src = build + ".loader.js";
+    script.onload = () => createUnityInstance(canvas, config, progress => {
+      const pct = Math.round(progress * 100);
+      fill.style.width = pct + "%";
+      status.textContent = "Loading game… " + pct + "%";
+    }).then(instance => {
+      window.unityInstance = instance;
+      document.getElementById("unity-container").style.display = "block";
+      loading.remove();
+    }).catch(error => {
+      status.textContent = "Could not start Escape Road 2. " + error;
+      console.error(error);
+    });
+    script.onerror = () => { status.textContent = "Could not load the local game files."; };
+    document.body.appendChild(script);
+  </script>
+</body>
+</html>

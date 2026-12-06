@@ -1,0 +1,3 @@
+Escape Road City 2
+- Unity WebGL build mirrored locally from https://github.com/bubbls/UGS-Assets/tree/main/escaperoad2city.
+- The game page loads the build files from this folder and blocks external runtime requests.

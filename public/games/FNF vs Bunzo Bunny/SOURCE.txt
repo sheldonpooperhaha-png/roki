@@ -1,0 +1,6 @@
+FNF vs Bunzo Bunny (Poppy Funktime)
+
+Game build assets are stored locally in this folder from shayderrr/funkinmods, commit a09adef11898840bc86377a8e0902767af2c32a8.
+The site owner confirmed rehosting permission for this build.
+The UGS HTML's remote base URL and external sk.min.js include were removed; the latter was an empty file at the pinned source commit.
+Cover art was supplied by the site owner (512x512).

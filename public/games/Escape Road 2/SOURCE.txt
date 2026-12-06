@@ -1,0 +1,3 @@
+Escape Road 2
+- Browser build mirrored locally from https://play.1games.io/game/escape-road-2/25102308/.
+- The game page loads its Unity assets, artwork, and stylesheet from this folder; analytics and portal services are disabled.

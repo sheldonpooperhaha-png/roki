@@ -1,0 +1,3 @@
+Escape Road 3
+- Unity WebGL build mirrored locally from https://github.com/genizy/escape-road-3.
+- The game page loads local game files only; portal services are replaced with an offline compatibility stub.
