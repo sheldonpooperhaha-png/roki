@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>Bad Time Simulator</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000;color:#fff;touch-action:none}
+#c2canvasdiv{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;overflow:hidden;background:#000}
+#c2canvas{display:block;width:100%!important;height:100%!important;touch-action:none}
+</style>
+</head>
+<body>
+<div id="c2canvasdiv">
+<canvas id="c2canvas" width="640" height="480" aria-label="Bad Time Simulator game"></canvas>
+</div>
+<script src="jquery-3.4.1.min.js"></script>
+<script src="c2runtime.js"></script>
+<script>
+(function(){
+  if(!window.jQuery||typeof window.cr_createRuntime!=="function"){
+    document.getElementById("c2canvasdiv").textContent="The game could not start.";
+    return;
+  }
+  window.jQuery(function(){window.cr_createRuntime("c2canvas");});
+  function visibilityChanged(){if(typeof window.cr_setSuspended==="function")window.cr_setSuspended(!!document.hidden);}
+  document.addEventListener("visibilitychange",visibilityChanged,false);
+})();
+</script>
+</body>
+</html>

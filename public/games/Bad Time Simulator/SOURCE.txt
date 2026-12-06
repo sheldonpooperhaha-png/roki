@@ -1,0 +1,6 @@
+Bad Time Simulator (Sans Fight)
+
+Game export source: https://github.com/nbjrkzddz/5yrgdegfwfew4/tree/d3772e576f5a2ad716d32ace9c7e5b94f59ded9/bigfoot/g/gfiles/gfiles/html5/sans-fight
+Construct 2 engine source: included locally in c2runtime.js and jquery-3.4.1.min.js as supplied by the export.
+
+ROKI serves all game files from this folder; the page does not load the game from jsDelivr or another external host.
