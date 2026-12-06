@@ -1,2 +1,0 @@
-Upstream package: https://github.com/3kh0/minecraft-classic
-The upstream README identifies its code as MIT-licensed. Local files include the game scripts and assets.
