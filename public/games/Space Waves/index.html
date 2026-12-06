@@ -2,29 +2,113 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#100523">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#111d75">
   <title>Space Waves</title>
   <style>
     * { box-sizing: border-box; }
-    html, body { min-height: 100%; margin: 0; background: #100523; color: #fff; font: 16px Arial, sans-serif; }
-    body { min-height: 100vh; display: grid; place-items: center; padding: 24px; background: radial-gradient(ellipse at 50% 25%, #30155d 0%, #16082e 58%, #100523 100%); }
-    main { width: min(520px, 100%); padding: 42px 34px; text-align: center; border: 1px solid #9a6cff66; border-radius: 20px; background: #14072ecc; box-shadow: 0 22px 80px #0008; }
-    h1 { margin: 0 0 12px; font-size: clamp(30px, 8vw, 48px); letter-spacing: -.04em; }
-    p { color: #d0c1ed; line-height: 1.6; }
-    .launch { display: inline-block; margin: 18px 0 7px; padding: 14px 22px; border: 0; border-radius: 12px; background: linear-gradient(110deg, #a94aff, #f04be5); color: white; font-weight: 700; text-decoration: none; box-shadow: 0 8px 24px #aa43ff44; }
-    .launch:hover { filter: brightness(1.12); }
-    .fallback { display: block; margin-top: 18px; color: #d7c5ff; font-size: 14px; }
-    .note { margin: 22px 0 0; color: #a795c4; font-size: 12px; }
+    html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: #111d75; }
+    #unity-container { position: fixed; inset: 0; width: 100vw; height: 100dvh; overflow: hidden; }
+    #unity-canvas { display: block; width: 100vw; height: 100dvh; outline: none; }
+    #loading { position: fixed; inset: 0; z-index: 2; display: grid; place-content: center; gap: 12px; color: #fff; background: #111d75; font: 600 16px Arial, sans-serif; text-align: center; }
+    #progress { width: min(320px, 70vw); height: 10px; overflow: hidden; border: 1px solid #fff; border-radius: 99px; }
+    #progress-fill { width: 0; height: 100%; background: #f54bd2; transition: width .15s linear; }
+    #error { max-width: 80vw; color: #ffb7c9; }
+    #fullscreen { position: fixed; z-index: 3; right: 12px; bottom: 12px; padding: 8px 12px; border: 1px solid #ffffff70; border-radius: 8px; color: #fff; background: #101c65dd; cursor: pointer; }
   </style>
 </head>
 <body>
-  <main>
-    <h1>Space Waves</h1>
-    <p>Play in a separate tab so ROKI stays responsive while the game runs.</p>
-    <a class="launch" href="./play.html" target="_blank" rel="noopener">Play Space Waves</a>
-    <a class="fallback" href="./play.html">If new tabs are blocked, play here</a>
-    <p class="note">The game starts only after you open it.</p>
-  </main>
+  <div id="unity-container"><canvas id="unity-canvas" tabindex="-1" aria-label="Space Waves"></canvas></div>
+  <div id="loading" role="status">
+    <strong>Loading Space Waves…</strong>
+    <div id="progress"><div id="progress-fill"></div></div>
+    <span id="percent">0%</span>
+    <div id="error" hidden></div>
+  </div>
+  <button id="fullscreen" type="button">Full screen</button>
+  <script src="Build/dae5c7bd2b15915f51ae4e56b8f5367d.loader.js"></script>
+  <script>
+    // Keep the embedded ByteBrew telemetry/config SDK from contacting a
+    // third-party service; the game itself is served from this folder.
+    const browserFetch = window.fetch.bind(window);
+    window.fetch = (input, options) => {
+      const requestUrl = typeof input === 'string' ? input : input.url;
+      if (new URL(requestUrl, location.href).origin !== location.origin) {
+        return Promise.resolve(new Response('{}', {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' }
+        }));
+      }
+      return browserFetch(input, options);
+    };
+
+    const canvas = document.getElementById('unity-canvas');
+    const loading = document.getElementById('loading');
+    const fill = document.getElementById('progress-fill');
+    const percent = document.getElementById('percent');
+    const error = document.getElementById('error');
+    // Cap the game loop at 30 fps to reduce GPU load on school computers.
+    const nativeRequestAnimationFrame = window.requestAnimationFrame.bind(window);
+    const nativeCancelAnimationFrame = window.cancelAnimationFrame.bind(window);
+    const pendingFrames = new Map();
+    const frameInterval = 1000 / 30;
+    let nextFrameId = 1;
+    let lastFrameTime = 0;
+    window.requestAnimationFrame = callback => {
+      const id = nextFrameId++;
+      const frame = { timer: 0, raf: 0 };
+      const delay = Math.max(0, frameInterval - (performance.now() - lastFrameTime));
+      frame.timer = window.setTimeout(() => {
+        frame.timer = 0;
+        frame.raf = nativeRequestAnimationFrame(time => {
+          pendingFrames.delete(id);
+          lastFrameTime = time;
+          callback(time);
+        });
+      }, delay);
+      pendingFrames.set(id, frame);
+      return id;
+    };
+    window.cancelAnimationFrame = id => {
+      const frame = pendingFrames.get(id);
+      if (frame) {
+        if (frame.timer) window.clearTimeout(frame.timer);
+        if (frame.raf) nativeCancelAnimationFrame(frame.raf);
+        pendingFrames.delete(id);
+      } else {
+        nativeCancelAnimationFrame(id);
+      }
+    };
+
+    const config = {
+      dataUrl: 'Build/568ea6b3af616bd57f419c508c933303.data.unityweb',
+      frameworkUrl: 'Build/c699bc4c24abfbdb4c8b3e15b0af7d3f.framework.js.unityweb',
+      codeUrl: 'Build/7fb5141de5923189bc1dc5f94eb619f2.wasm.unityweb',
+      streamingAssetsUrl: 'StreamingAssets',
+      companyName: 'do.Games',
+      productName: 'Space Waves',
+      productVersion: '1.1.2-ms',
+      matchWebGLToCanvasSize: true,
+      devicePixelRatio: Math.min(window.devicePixelRatio || 1, 1),
+      webglContextAttributes: { preserveDrawingBuffer: false, powerPreference: 'low-power' },
+      runInBackground: false,
+      showBanner(message) {
+        error.hidden = false;
+        error.textContent = String(message);
+      }
+    };
+    createUnityInstance(canvas, config, progress => {
+      const value = Math.round(progress * 100);
+      fill.style.width = `${value}%`;
+      percent.textContent = `${value}%`;
+    }).then(instance => {
+      loading.hidden = true;
+      document.getElementById('fullscreen').addEventListener('click', () => instance.SetFullscreen(1));
+    }).catch(reason => {
+      error.hidden = false;
+      error.textContent = `Could not start Space Waves: ${String(reason)}`;
+      console.error(reason);
+    });
+  </script>
 </body>
 </html>

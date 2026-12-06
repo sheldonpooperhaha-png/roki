@@ -1,12 +1,12 @@
-Space Waves browser build
+Space Waves standalone build
 
-This folder contains a locally hosted Unity WebGL build of Space Waves and the
-cover image supplied for the ROKI game tile. The Unity build files were fetched
-from the Space Waves game assets served by CrazyGames.
+This directory contains only the Space Waves Unity WebGL game and its supplied
+ROKI cover image. It does not include the multi-game Slope3 page or its catalog.
+The Unity loader, data, framework, and WebAssembly files are stored locally in
+Build/ and are loaded from this directory.
 
-Game page: https://www.crazygames.com/game/space-waves
-Source page that identifies the game build files:
-https://github.com/sealiee1/space-waves
+Build source inspected: https://game.slope3.com/space-waves
+Game publisher shown by the build: do.Games
 
-Controls: hold the left mouse button, W, or Space to rise; release to descend.
-The game requires a browser with WebGL and WebAssembly support.
+The page fills the available viewport, caps rendering at 30 fps, pauses while
+the tab is in the background, and stubs the embedded ByteBrew network calls.
