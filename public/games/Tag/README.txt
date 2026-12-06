@@ -9,7 +9,7 @@ Keep the directory structure intact. The game entry point is index.html.
 
 NOTES
 - The 85 available files listed in the build's offline manifest are included. Poki's current manifest also lists seven app icons that return 404; those stale references were removed from the PWA manifest and offline cache list because they are not used by gameplay.
-- The Poki platform SDK remains referenced from Poki's official CDN, as in the official build. Gameplay assets and runtime files are local; the SDK integration may need network access.
+- The original Poki SDK CDN call is replaced by a small local compatibility layer. Gameplay stays local; ad and analytics calls are disabled so the game can start when Poki is blocked.
 - The uploaded cover image is Poki's own TAG logo artwork from the official game page.
 
 Source build: Poki game ID 4cbd654e-3f3e-4507-92b1-572521364188
