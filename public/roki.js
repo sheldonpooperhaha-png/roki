@@ -5,6 +5,8 @@
 		get(k, d) { try { const v = localStorage.getItem("roki:" + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
 		set(k, v) { try { localStorage.setItem("roki:" + k, JSON.stringify(v)); } catch (e) {} },
 	};
+	const lowPowerDevice = (Number.isFinite(navigator.deviceMemory) && navigator.deviceMemory <= 4)
+		|| (Number.isFinite(navigator.hardwareConcurrency) && navigator.hardwareConcurrency <= 4);
 
 	/* ---------- Proxy setup (loaded only when someone opens a website) ---------- */
 	let scramjet = null;
@@ -301,6 +303,17 @@
 
 	function activate(tab) {
 		active = tab;
+		// On low-memory laptops, keep one local game runtime alive at a time. Save data stays
+		// in the browser; the game reloads when its tab is selected again.
+		if (tab.view === "game" && !tab.frame && tab.game && !tab.game.online) {
+			tab.frame = makeGameFrame(tab);
+			tab.frame.go(tab.game.url);
+		}
+		if (lowPowerDevice) {
+			for (const t of tabs) {
+				if (t !== tab && t.view === "game" && t.game && !t.game.online && t.frame && t.frame.kind === "game") dropFrame(t);
+			}
+		}
 		for (const t of tabs) {
 			if (t.frame) t.frame.frame.hidden = t !== tab || !isFrameView(t);
 			renderTab(t);
@@ -1019,8 +1032,6 @@
 
 	/* ---------- Starfield ---------- */
 	const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-	const lowPowerDevice = (Number.isFinite(navigator.deviceMemory) && navigator.deviceMemory <= 4)
-		|| (Number.isFinite(navigator.hardwareConcurrency) && navigator.hardwareConcurrency <= 4);
 	const defaultMotion = !reduce && !lowPowerDevice;
 	const fx = { stars: store.get("fx-stars", true), twinkle: store.get("fx-twinkle", defaultMotion), shooting: store.get("fx-shooting", defaultMotion) };
 	const canvas = $("stars");

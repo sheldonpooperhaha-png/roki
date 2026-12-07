@@ -61,7 +61,7 @@
 	window.addEventListener("keydown", onKey, true);
 
 	// Also listen inside games and site frames, which get the key presses while they're focused.
-	// A frame gets a new page every time it navigates, so this re-hooks on every load and once a second.
+	// A frame gets a new page every time it navigates, so this re-hooks on each load.
 	// Adding the same listener twice does nothing, so re-hooking is safe.
 	// (Frames the browser won't let ROKI reach, like games opened straight from the folder, are skipped.)
 	function attach(frame) {
@@ -86,7 +86,6 @@
 	new MutationObserver((list) => list.forEach((m) => m.addedNodes.forEach(scan)))
 		.observe(document.documentElement, { childList: true, subtree: true });
 	scan(document.documentElement);
-	setInterval(() => document.querySelectorAll("iframe").forEach(attach), 1000);
 
 	/* ---------- Settings ---------- */
 	function setupSettings() {

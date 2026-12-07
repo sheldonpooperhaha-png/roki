@@ -17,21 +17,6 @@ Game.height = 540;
 Game.stats = true;
 
 // INIT
-PokiSDK.init().then(
-    () => {
-        console.log("Poki SDK successfully initialized");
-        // your code to continue to game
-    }   
-).catch(
-    () => {
-        console.log("Initialized, but the user likely has adblock");
-        // your code to continue to game
-    }   
-);
-PokiSDK.setDebug(false);
-
-PokiSDK.gameLoadingStart();
-
 Game.init = function(HACK){
 
 	// Set up PIXI
@@ -71,8 +56,6 @@ Game.init = function(HACK){
 
 };
 
-PokiSDK.gameLoadingFinished();
-
 // UPDATE & ANIMATE
 
 Game.paused = false;
@@ -102,14 +85,12 @@ window.onblur = function(){
 	modal_shade.style.display = "block";
 	paused.style.display = "block";
 	Game.paused = true;
-	PokiSDK.gameplayStop();
 	Howler.mute(true);
 }
 modal_shade.onclick = paused.onclick = function(){
 	modal_shade.style.display = "none";
 	paused.style.display = "none";
 	Game.paused = false;
-	PokiSDK.gameplayStart();
 	Howler.mute(false);
 };
 

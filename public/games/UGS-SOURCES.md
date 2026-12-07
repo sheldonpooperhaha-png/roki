@@ -1,0 +1,79 @@
+# UGS game sources
+
+Added to ROKI from [bubbls/UGS-Assets](https://github.com/bubbls/UGS-Assets) at commit `9cf433220236bb0471ab3a68ec8fe3e0a2799e36`. The collection does not provide a repository-wide license for all game content; game rights remain with their respective creators.
+
+The launch adapters copied from this same UGS commit are `gdab.js`, `toy-rider/cg-sdk.js`, `blumgi-rocket/poki-sdk.js`, and `speed-dash/scripts/c3main.js`. Covers are all 512×512; where UGS did not include clean title/icon art, ROKI uses a crisp title tile instead of a blurry upscale.
+
+Imported folders:
+- `airline-tycoon-idle`
+- `astro survivors`
+- `babel tower`
+- `bacon may die`
+- `baseball bros`
+- `basket stars`
+- `bearsus`
+- `ben 10 super slammer`
+- `big 2048`
+- `big flappy tower`
+- `blumgi racers`
+- `blumgi-rocket`
+- `bounce back`
+- `capybara clicker`
+- `cat mario`
+- `cats love cake 2`
+- `cave chaos 2`
+- `circlo02`
+- `clashofvikings`
+- `deepest sword`
+- `doodle jump`
+- `down the mountain`
+- `drunken duel`
+- `eggy car`
+- `escalating-duel`
+- `final earth 2`
+- `fisquarium`
+- `flipp knife`
+- `gd-subzero`
+- `gunspin`
+- `head soccer`
+- `house paint`
+- `hungry knight`
+- `ice dodo`
+- `idle bee factory`
+- `idle-football-manager`
+- `jet rush`
+- `jumping shell`
+- `linerider`
+- `lunar-lander`
+- `monkey mart v6.3`
+- `omega-layers`
+- `opposite day`
+- `orb farm`
+- `par72golf`
+- `penguin diner`
+- `planet life`
+- `plinko`
+- `poly track`
+- `poor bunny`
+- `ragdoll-runners`
+- `recoil`
+- `revenge of dog`
+- `rolly vortex`
+- `rouge fable 3`
+- `roulette knight`
+- `serenitrove`
+- `silk`
+- `space company`
+- `speed-dash`
+- `stackball.io`
+- `stacktris`
+- `stickman hook`
+- `super kid adventure`
+- `super-santa-kicker`
+- `table tennis cn`
+- `tag`
+- `throw-a-potato-space`
+- `truck slam`
+- `unicycle hero`
+- `we become what we behold`
+- `wrestle bros`

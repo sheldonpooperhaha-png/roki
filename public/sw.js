@@ -60,5 +60,9 @@ async function handleRequest(event) {
 }
 
 self.addEventListener("fetch", (event) => {
+	// Let normal ROKI and game files use the browser's direct network/cache path. The
+	// service worker only needs to process encoded proxy requests.
+	const url = new URL(event.request.url);
+	if (url.origin !== self.location.origin || !url.pathname.startsWith(PREFIX)) return;
 	event.respondWith(handleRequest(event));
 });
