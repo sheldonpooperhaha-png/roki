@@ -79,12 +79,12 @@ function Camera(scene, options){
 
     // Controls!
     self.frozen = false;
-    Game.stage.mousemove = function(mouseData){
+    Game.stage.mousemove = Game.stage.touchstart = Game.stage.touchmove = function(mouseData){
 	    var pos = mouseData.data.global;
 	    self.x = pos.x;
 	    self.y = pos.y;
 	};
-	Game.stage.mousedown = function(mouseData){
+	Game.stage.mousedown = Game.stage.touchend = function(mouseData){
 
 		// ONLY ONCE. FREEZE.
 		if(self.frozen) return;
@@ -106,7 +106,8 @@ function Camera(scene, options){
 
 	};
 	Game.stage.mouseup = function(mouseData){}; // nothing at all
-
+	// PokiSDK.commercialBreak();
+	PokiSDK.gameplayStart();
 
 
 	/////////////////////////////////////
@@ -115,6 +116,7 @@ function Camera(scene, options){
 
 	// Take Photo!
 	self.takePhoto = function(){
+		console.log("POKI TESSST 0");
 
 		if(!options.streaming){
 
@@ -148,6 +150,7 @@ function Camera(scene, options){
 	    if(options.onTakePhoto){
 	    	options.onTakePhoto();
 	    }
+	    console.log("POKI TESSST 1");
 
 	};
 
@@ -192,9 +195,23 @@ function Camera(scene, options){
 		g.visible = true;
 		self.frozen = false;
 		self.updatePosition();
+		console.log("POKI CAMERA TEST 3");
+
+		// PLAY GAME AFTER PHOTO TAKEN
+		PokiSDK.gameplayStop();
+		PokiSDK.gameplayStart();
+		// var paused = document.getElementById("paused");
+		// Game.paused = true;
+		// Howler.mute(true);
+	 //    PokiSDK.commercialBreak().then(
+		//     () => {
+		//         console.log("Commercial break finished, proceeding to game");
+		//         PokiSDK.gameplayStart();
+		//         Game.paused = false;
+		//         Howler.mute(false);
+		//     }
+		// );
 	};
-
-
 
 
 	//////////////////////////
@@ -215,12 +232,14 @@ function Camera(scene, options){
 		self.graphics.y = self.y;
 
 	};
+	console.log("POKI CAMERA TEST 4");
 	self.update = function(){
 		if(!self.frozen) self.updatePosition();
 	};
 
 	// And that's all she wrote.
 	self.update();
+	console.log("POKI CAMERA TEST 5");
 
 
 
@@ -240,9 +259,8 @@ function Camera(scene, options){
 		var r = cx + w/2;
 		var t = cy - h/2;
 		var b = cy + h/2;
+		console.log("POKI CAMERA TEST HUH");
 		return (l<x && x<r && t<y && y<b);
 	};
-
-
 
 };

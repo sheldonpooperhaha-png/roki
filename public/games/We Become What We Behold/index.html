@@ -1,15 +1,23 @@
-<html>
+﻿<html>
 	<head>
+		<meta charset="utf-8">
+	    <meta http-equiv="content-type" content="text/html; charset=UTF8">
+		<meta http-equiv="X-UA-Compatible" content="IE=edge">
+		<meta name="apple-mobile-web-app-capable" content="yes">
+		<meta name="apple-mobile-web-app-status-bar-style" content="#382C2A">
+		<meta name="viewport"
+			content="height=device-height, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, minimal-ui" />
 		<link rel="stylesheet" href="css/game.css">
+		<script src="js/poki-sdk.js"></script>
 	</head>
 	<body>
 		<div id="stage"></div>
 		<div id="modal_shade"></div>
 		<div class="overlay" id="warning">
-			<div>oh noes</div>
+			<div>PLAY</div>
 			<div>
 			your browser doesn't support webgl.<br>
-			try a different browser or computer?
+			try a different browser or computer?<br>
 			</div>
 		</div>
 		<div class="overlay" id="paused">
@@ -29,6 +37,9 @@
 <script src="js/lib/tweenjs-0.6.2.min.js"></script>
 <script>Ticker.framerate=60; Ticker.paused=true;</script>
 <script src="js/lib/helpers.js"></script>
+
+<!-- Text Strings -->
+<script src="js/textStrings.js"></script>
 
 <!-- Core Engine Code -->
 <script src="js/core/Game.js"></script>
@@ -81,7 +92,6 @@
 <script src="js/scenes/Act_II.js"></script>
 <script src="js/scenes/Act_III.js"></script>
 <script src="js/scenes/Scene_Meta.js"></script>
-
 <!-- Game Scripts -->
 <script>
 Game.stats = false;
@@ -93,6 +103,15 @@ window.onload = function(){
 		document.getElementById("warning").style.display = "block";
 	}
 };
-window.SHARE_TEXT = "I just played this really weird game about the news. WE BECOME WHAT WE BEHOLD:"
-window.SHARE_URL = "https://ncase.itch.io/wbwwb";
+window.SHARE_TEXT = 'I just played a very scary game right now'
+window.SHARE_URL = "";
+</script>
+
+<script>
+	window.addEventListener('keydown', ev => {
+	    if (['ArrowDown', 'ArrowUp', ' '].includes(ev.key)) {
+	        ev.preventDefault();
+	    }
+	});
+	window.addEventListener('wheel', ev => ev.preventDefault(), { passive: false });
 </script>
