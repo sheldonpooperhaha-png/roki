@@ -5,21 +5,14 @@
 	<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 	<title>ROKI</title>
 	<link rel="icon" href="favicon.ico">
-	<link rel="preconnect" href="https://fonts.googleapis.com">
-	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-	<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" crossorigin="anonymous">
 	<link rel="stylesheet" href="roki.css">
-	<script>try{var t=JSON.parse(localStorage.getItem("roki:theme"));t={blue:"ocean",sunset:"dusk",contrast:"eclipse"}[t]||t;if(t&&t!=="night"&&["dawn","dusk","aurora","nebula","ocean","ember","forest","graphite","sakura","candy","classic","eclipse"].indexOf(t)>=0)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+	<script>try{var r=document.documentElement,t=JSON.parse(localStorage.getItem("roki:theme"));t={blue:"ocean",sunset:"dusk",contrast:"eclipse"}[t]||t;if(t&&t!=="night"&&["dawn","dusk","aurora","nebula","ocean","ember","forest","graphite","sakura","candy","classic","eclipse"].indexOf(t)>=0)r.setAttribute("data-theme",t);if((navigator.hardwareConcurrency>0&&navigator.hardwareConcurrency<=4)||(navigator.deviceMemory>0&&navigator.deviceMemory<=4))r.classList.add("low-power")}catch(e){}</script>
 
-	<script src="/scram/scramjet.all.js"></script>
-	<script src="/baremux/index.js"></script>
 	<script src="register-sw.js" defer></script>
 	<script src="search.js" defer></script>
 	<script src="catalog.js" defer></script>
 	<script src="roki.js" defer></script>
-	<script src="chat.js" defer></script>
 	<script src="account.js" defer></script>
-	<script src="admin.js" defer></script>
 	<script src="announce.js" defer></script>
 	<script src="settings.js" defer></script>
 	<script src="panic.js" defer></script>

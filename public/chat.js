@@ -497,19 +497,22 @@
 	}
 
 	/* ---------- Connection ---------- */
-	const meReady = fetch("/account/me", { cache: "no-store" })
-		.then((r) => (r.ok ? r.json() : null))
-		.then((d) => {
-			if (!d || !d.name) return;
-			myName = d.name;
-			me_ = { name: d.name, owner: !!d.owner, perms: d.perms || [] };
-		})
-		.catch(() => {});
+	let meReady = null;
+	function loadMe() {
+		if (!meReady) meReady = (window.rokiAccountReady || fetch("/account/me", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)))
+			.then((d) => {
+				if (!d || !d.name) return;
+				myName = d.name;
+				me_ = { name: d.name, owner: !!d.owner, perms: d.perms || [] };
+			})
+			.catch(() => {});
+		return meReady;
+	}
 
 	async function connect() {
 		if (source) return;
 		source = "starting";
-		await meReady;
+		await loadMe();
 		store.set("roki:chat-used", "1");
 		source = new EventSource("/chat/stream");
 		source.addEventListener("ready", (e) => {
@@ -848,6 +851,7 @@
 
 	document.addEventListener("roki:page", (e) => {
 		showing = e.detail === "chat";
+		syncReportRefresh();
 		if (!showing) return;
 		connect();
 		unreadBy.delete(current);
@@ -858,10 +862,17 @@
 		input.focus();
 	});
 
-	// Reports refresh while the page is open
-	setInterval(() => { if (showing && !document.hidden) loadReports(); }, 20000);
+	// Schedule report refreshes only while Chat is open and the browser tab is visible.
+	let reportsTimer = 0;
+	function syncReportRefresh() {
+		clearTimeout(reportsTimer);
+		reportsTimer = 0;
+		if (showing && !document.hidden) reportsTimer = setTimeout(() => {
+			loadReports();
+			syncReportRefresh();
+		}, 20000);
+	}
+	document.addEventListener("visibilitychange", syncReportRefresh);
 
-	// Connect right away, so the unread badge and the home page's "N online" work without opening Chat first
-	connect();
-	if (!page.hidden) document.dispatchEvent(new CustomEvent("roki:page", { detail: "chat" }));
+	// Wait until Chat is opened before starting a live connection or fetching account details.
 })();

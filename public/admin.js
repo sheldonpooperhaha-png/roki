@@ -55,14 +55,6 @@
 	let editingMod = null; // a mod's name whose permissions are loaded into the form
 	const armed = new Map(); // button -> timeout, for "click again to confirm"
 
-	// Only Owners see the Admin button
-	fetch("/account/me", { cache: "no-store" })
-		.then((r) => (r.ok ? r.json() : null))
-		.then((d) => {
-			if (d && (d.owner || (d.perms || []).includes("panel"))) navBtn.hidden = false;
-		})
-		.catch(() => {});
-
 	const timeFmt = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
 	const dateFmt = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric", year: "numeric" });
 	function ago(at) {
@@ -829,13 +821,20 @@
 
 	document.addEventListener("roki:page", (e) => {
 		showing = e.detail === "admin";
-		clearInterval(timer);
+		syncRefreshTimer();
 		if (!showing) return;
 		let saved = "overview";
 		try { saved = localStorage.getItem("roki:admin-tab") || "overview"; } catch (err) {}
 		showTab(saved);
 		refresh();
-		timer = setInterval(() => { if (!document.hidden) refresh(); }, 8000);
 	});
-	if (!page.hidden) document.dispatchEvent(new CustomEvent("roki:page", { detail: "admin" }));
+	function syncRefreshTimer() {
+		clearTimeout(timer);
+		timer = null;
+		if (showing && !document.hidden) timer = setTimeout(async () => {
+			await refresh();
+			syncRefreshTimer();
+		}, 8000);
+	}
+	document.addEventListener("visibilitychange", syncRefreshTimer);
 })();

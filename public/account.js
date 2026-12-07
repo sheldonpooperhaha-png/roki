@@ -4,16 +4,21 @@
 	const $ = (id) => document.getElementById(id);
 	const nameEl = $("acct-name");
 	const form = $("acct-form");
+	const adminNav = $("admin-nav");
 	if (!nameEl || !form) return;
 	const status = $("acct-status");
 	const current = $("acct-current");
 	const next = $("acct-new");
 	const save = $("acct-save");
 
-	fetch("/account/me", { cache: "no-store" })
+	window.rokiAccountReady = fetch("/account/me", { cache: "no-store" })
 		.then((r) => (r.ok ? r.json() : null))
-		.then((d) => { if (d && d.name) nameEl.textContent = d.name; })
-		.catch(() => {});
+		.then((d) => {
+			if (d && d.name) nameEl.textContent = d.name;
+			if (adminNav && d && (d.owner || (d.perms || []).includes("panel"))) adminNav.hidden = false;
+			return d;
+		})
+		.catch(() => null);
 
 	function say(text, bad) {
 		status.textContent = text;

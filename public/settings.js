@@ -169,6 +169,11 @@
 		}
 		shown = want;
 	}
+	let cloakPoll = 0;
+	function syncCloakPoll() {
+		if (cloak && !cloakPoll) cloakPoll = setInterval(update, 500);
+		else if (!cloak && cloakPoll) { clearInterval(cloakPoll); cloakPoll = 0; }
+	}
 
 	// If ROKI changes its own tab name while the disguise is on, put the disguise straight back
 	const titleTag = document.querySelector("title");
@@ -207,6 +212,7 @@
 		}
 		cloak = { title, site };
 		store.set("tabcloak", cloak);
+		syncCloakPoll();
 		iconEl.value = site;
 		update();
 		status(when === "always" ? "Applied." : "Applied. It shows when you leave this tab.");
@@ -214,6 +220,7 @@
 	$("tab-reset").addEventListener("click", () => {
 		cloak = null;
 		store.set("tabcloak", null);
+		syncCloakPoll();
 		fillFields();
 		update();
 		status("Back to ROKI.");
@@ -229,7 +236,7 @@
 	document.addEventListener("visibilitychange", update);
 	window.addEventListener("focus", update);
 	window.addEventListener("blur", update);
-	setInterval(update, 500); // catches clicks into other windows and ROKI moving into about:blank
+	syncCloakPoll(); // Poll only when tab cloaking is active.
 	update();
 
 	/* ---------- Prevent Close ("Ask before closing the tab") ---------- */

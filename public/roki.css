@@ -1,7 +1,7 @@
 /* ROKI: browser chrome (tabs + address bar) on top, viewport below holding ROKI's own pages
    (home, Games, Apps, Media, Settings) or a Scramjet frame per tab.
    Look: a floating top bar (with Hide and Panic built in), a big ROKI over a starfield, big tiles.
-   Font: Inter. Themes are set by data-theme on <html>; Night is the plain :root. Dawn and Sakura are light,
+   Font: system stack. Themes are set by data-theme on <html>; Night is the plain :root. Dawn and Sakura are light,
    Classic is ROKI 2's slate blue and yellow, Eclipse is high contrast. */
 :root {
 	--sky-1: #0c1330; --sky-2: #1c2b60; --bg: #111a3f;
@@ -13,8 +13,8 @@
 	--danger: #ffb4b4; --page: #ffffff; --glow: rgba(255, 255, 255, 0.22);
 	--arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23f3eee2' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
 	--cancel-filter: invert(1);
-	--font-display: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-	--font-body: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+	--font-display: system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+	--font-body: system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
 	color-scheme: dark;
 }
 :root[data-theme="dawn"] {
@@ -377,6 +377,34 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 @media (prefers-reduced-motion: reduce) {
 	.chat-msg.new, .chat-online.live::before { animation: none; }
 }
+
+/* Keep the browser chrome light on older school laptops. */
+:root.low-power *,
+:root.low-power *::before,
+:root.low-power *::after {
+	animation: none !important;
+	transition: none !important;
+	scroll-behavior: auto !important;
+}
+:root.low-power .dock {
+	background: var(--chrome);
+	-webkit-backdrop-filter: none;
+	backdrop-filter: none;
+	box-shadow: 0 5px 14px var(--shadow);
+}
+:root.low-power .app-tile,
+:root.low-power .art-tile,
+:root.low-power .section-btn { box-shadow: none; transition: none; }
+:root.low-power .app-tile:hover,
+:root.low-power .art-tile:hover,
+:root.low-power .section-btn:hover { transform: none; filter: none; box-shadow: none; }
+:root.low-power .app-name,
+:root.low-power .art-name { transition: none; }
+:root.low-power .hero-title,
+:root.low-power .card,
+:root.low-power .announce,
+:root.low-power .chat-card,
+:root.low-power .adm { box-shadow: none; text-shadow: none; }
 @media (max-width: 760px) {
 	.nav-badge { top: 0; right: 0; }
 	.page-chat { padding-top: 12px; }
@@ -532,6 +560,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 	border: 0; border-radius: 16px; cursor: pointer;
 	background: var(--card); box-shadow: 0 4px 14px var(--shadow);
 	transition: transform .15s, box-shadow .15s;
+	content-visibility: auto;
 }
 .art-tile:hover { transform: translateY(-3px); box-shadow: 0 10px 22px var(--shadow); }
 .art-tile:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }

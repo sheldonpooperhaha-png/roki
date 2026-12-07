@@ -6,15 +6,48 @@
 		set(k, v) { try { localStorage.setItem("roki:" + k, JSON.stringify(v)); } catch (e) {} },
 	};
 
-	/* ---------- Proxy setup (Scramjet + bare-mux over wisp) ---------- */
-	const { ScramjetController } = $scramjetLoadController();
-	const scramjet = new ScramjetController({
-		files: {
-			wasm: "/scram/scramjet.wasm.wasm",
-			all: "/scram/scramjet.all.js",
-			sync: "/scram/scramjet.sync.js",
-		},
-	});
+	/* ---------- Proxy setup (loaded only when someone opens a website) ---------- */
+	let scramjet = null;
+	let connection = null;
+	let proxyLibrariesReady = null;
+	const proxyScriptLoads = new Map();
+	function loadScript(src) {
+		if (!proxyScriptLoads.has(src)) {
+			proxyScriptLoads.set(src, new Promise((resolve, reject) => {
+				const script = document.createElement("script");
+				script.src = src;
+				script.onload = resolve;
+				script.onerror = () => {
+					proxyScriptLoads.delete(src);
+					reject(new Error("Couldn't load " + src));
+				};
+				document.head.appendChild(script);
+			}));
+		}
+		return proxyScriptLoads.get(src);
+	}
+	function ensureProxyLibraries() {
+		if (!proxyLibrariesReady) {
+			proxyLibrariesReady = Promise.all([
+				loadScript("/scram/scramjet.all.js"),
+				loadScript("/baremux/index.js"),
+			]).then(() => {
+				const { ScramjetController } = window.$scramjetLoadController();
+				scramjet = new ScramjetController({
+					files: {
+						wasm: "/scram/scramjet.wasm.wasm",
+						all: "/scram/scramjet.all.js",
+						sync: "/scram/scramjet.sync.js",
+					},
+				});
+				connection = new window.BareMux.BareMuxConnection("/baremux/worker.js");
+			}).catch((err) => {
+				proxyLibrariesReady = null;
+				throw err;
+			});
+		}
+		return proxyLibrariesReady;
+	}
 
 	/* ---------- Private mode: wipe site data ---------- */
 	// Scramjet stores each proxied site's data under the site's own name:
@@ -80,14 +113,17 @@
 	} catch (e) {}
 	let startupWipe = null;
 	let scramjetReady = null;
-	function ensureScramjet() {
+	async function ensureScramjet() {
+		await ensureProxyLibraries();
 		if (!scramjetReady) {
 			if (!startupWipe) startupWipe = store.get("auto-wipe", true) && freshVisit ? wipeSiteData() : Promise.resolve();
-			scramjetReady = startupWipe.then(() => scramjet.init());
+			scramjetReady = startupWipe.then(() => scramjet.init()).catch((err) => {
+				scramjetReady = null;
+				throw err;
+			});
 		}
 		return scramjetReady;
 	}
-	const connection = new BareMux.BareMuxConnection("/baremux/worker.js");
 
 	let proxyReady = null;
 	function ensureProxy() {
@@ -172,6 +208,26 @@
 	const tabs = [];
 	let active = null;
 	let nextId = 1;
+	const pageModules = new Map();
+	function notifyPage(view) {
+		const src = { chat: "/chat.js", admin: "/admin.js" }[view];
+		if (!src) {
+			document.dispatchEvent(new CustomEvent("roki:page", { detail: view }));
+			return;
+		}
+		if (!pageModules.has(view)) {
+			pageModules.set(view, new Promise((resolve, reject) => {
+				const script = document.createElement("script");
+				script.src = src;
+				script.onload = resolve;
+				script.onerror = () => { pageModules.delete(view); reject(new Error("Couldn't load " + view + " tools.")); };
+				document.head.appendChild(script);
+			}));
+		}
+		pageModules.get(view).then(() => {
+			if (active && active.view === view) document.dispatchEvent(new CustomEvent("roki:page", { detail: view }));
+		}).catch(() => {});
+	}
 
 	const isFrameView = (tab) => tab.view === "web" || tab.view === "game";
 
@@ -255,12 +311,12 @@
 		navLinks.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.page === tab.view)));
 		if (onPage) home.scrollTop = 0;
 		setStarsVisible(onPage);
-		if (isFrameView(tab)) readMeta(tab);
+		if (tab.view === "web") readMeta(tab);
 		if (document.activeElement !== addr) addr.value = addrText(tab);
 		updateNav();
 		if (tab.view === "games") loadGames();
 		// chat.js listens for this to connect, mark messages read and focus its message box
-		document.dispatchEvent(new CustomEvent("roki:page", { detail: tab.view }));
+		notifyPage(tab.view);
 	}
 
 	function dropFrame(tab) {
@@ -307,9 +363,9 @@
 			if (tab.frame !== f) return;
 			tab.url = realUrl(e.url);
 			if (tab === active && document.activeElement !== addr) addr.value = addrText(tab);
-			readMeta(tab);
+			if (tab.view === "web") readMeta(tab);
 		});
-		f.frame.addEventListener("load", () => { if (tab.frame === f) readMeta(tab); });
+		f.frame.addEventListener("load", () => { if (tab.frame === f && tab.view === "web") readMeta(tab); });
 		viewport.appendChild(f.frame);
 		return f;
 	}
@@ -331,7 +387,6 @@
 		};
 		iframe.addEventListener("load", () => {
 			if (tab.frame !== f) return;
-			readMeta(tab);
 			if (tab === active) iframe.focus();
 		});
 		viewport.appendChild(iframe);
@@ -428,7 +483,7 @@
 		if (changed) renderTab(tab);
 	}
 	// Only inspect the visible frame. Hidden tabs do not need title or favicon updates until selected.
-	setInterval(() => { if (active && isFrameView(active)) readMeta(active); }, 2000);
+	setInterval(() => { if (active && active.view === "web") readMeta(active); }, 2000);
 
 	function updateNav() {
 		const has = !!(active && active.frame && isFrameView(active));
@@ -661,13 +716,14 @@
 		.map((g) => ({ ...g, domain: g.domain || domainOf(g.url) }))
 		.map((app) => ({ app, el: onlineGameTile(app) }));
 	let allGames = [];
+	let gameItems = [];
 	function showGames() {
 		const term = gamesSearch.value.trim().toLowerCase();
 		const dir = gamesSort.value === "za" ? -1 : 1;
-		const list = allGames
-			.filter((g) => !term || g.name.toLowerCase().includes(term))
-			.sort((a, b) => a.name.localeCompare(b.name) * dir);
-		gameGrid.replaceChildren(...list.map(gameCard));
+		const list = gameItems
+			.filter(({ game }) => !term || game.name.toLowerCase().includes(term))
+			.sort((a, b) => a.game.name.localeCompare(b.game.name) * dir);
+		gameGrid.replaceChildren(...list.map(({ element }) => element));
 		gameGrid.hidden = localTitle.hidden = list.length === 0;
 		const online = onlineGames
 			.filter((x) => !term || x.app.name.toLowerCase().includes(term))
@@ -680,6 +736,7 @@
 	function renderGames(games) {
 		gamesStatus.hidden = true;
 		allGames = games;
+		gameItems = games.map((game) => ({ game, element: gameCard(game) }));
 		const n = games.length + onlineGames.length;
 		gamesSearch.placeholder = `Search through ${n} game${n === 1 ? "" : "s"}`;
 		gamesSort.options[0].textContent = `A to Z (${n})`;
@@ -725,8 +782,11 @@
 		clockEl.textContent = timeFmt.format(now);
 		dateEl.textContent = dateFmt.format(now);
 	}
-	tick();
-	setInterval(tick, 1000);
+	function scheduleClockUpdate() {
+		tick();
+		setTimeout(scheduleClockUpdate, 60_000 - (Date.now() % 60_000) + 50);
+	}
+	scheduleClockUpdate();
 
 	/* ---------- Settings (the window itself, themes, tab cloak and Prevent Close are in settings.js) ---------- */
 	const engineEl = $("engine");
@@ -972,7 +1032,7 @@
 	}
 	readStarColor();
 	document.addEventListener("roki:theme", () => { readStarColor(); restartStars(); });
-	let w = 0, h = 0, stars = [], shooters = [], raf = 0, nextShot = 0, starsVisible = true, lastFrame = 0;
+	let w = 0, h = 0, stars = [], shooters = [], raf = 0, loopTimer = 0, nextShot = 0, starsVisible = true, lastFrame = 0;
 
 	function makeStars() {
 		const count = Math.round((w * h) / (lowPowerDevice ? 8500 : 5500));
@@ -1013,20 +1073,23 @@
 		if (fx.shooting) drawShooters(t, frameScale);
 	}
 	function loop(t) {
+		if (!starsVisible || document.hidden) { raf = 0; return; }
 		const interval = lowPowerDevice ? 50 : 33;
-		if (!lastFrame || t - lastFrame >= interval) {
-			const frameScale = lastFrame ? Math.min((t - lastFrame) / (1000 / 60), 3) : 1;
-			draw(t, frameScale);
-			lastFrame = t;
-		}
-		raf = requestAnimationFrame(loop);
+		const frameScale = lastFrame ? Math.min((t - lastFrame) / (1000 / 60), 3) : 1;
+		draw(t, frameScale);
+		lastFrame = t;
+		loopTimer = setTimeout(() => {
+			loopTimer = 0;
+			raf = requestAnimationFrame(loop);
+		}, Math.max(0, interval - 16));
 	}
 	function restartStars() {
 		cancelAnimationFrame(raf); raf = 0;
+		clearTimeout(loopTimer); loopTimer = 0;
 		lastFrame = 0;
 		shooters = [];
 		nextShot = performance.now() + 1500;
-		if (!starsVisible) return;
+		if (!starsVisible || document.hidden) return;
 		if (fx.stars && (fx.twinkle || fx.shooting)) raf = requestAnimationFrame(loop);
 		else draw(performance.now());
 	}
@@ -1041,7 +1104,7 @@
 		canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
 		ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 		makeStars();
-		draw(performance.now());
+		if (starsVisible && !document.hidden) draw(performance.now());
 	}
 	["stars", "twinkle", "shooting"].forEach((k) => {
 		const el = $("fx-" + k);
@@ -1049,6 +1112,7 @@
 		el.addEventListener("change", () => { fx[k] = el.checked; store.set("fx-" + k, fx[k]); restartStars(); });
 	});
 	window.addEventListener("resize", resize);
+	document.addEventListener("visibilitychange", restartStars);
 	resize();
 	restartStars();
 
