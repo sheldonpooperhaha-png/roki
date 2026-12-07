@@ -112,6 +112,13 @@ fastify.addHook("onRequest", async (req, reply) => {
 fastify.register(fastifyStatic, {
 	root: publicPath,
 	decorateReply: true,
+	setHeaders(reply, filePath) {
+		const file = String(filePath).toLowerCase();
+		if (!file.endsWith(".br")) return;
+		reply.header("Content-Encoding", "br");
+		if (file.endsWith(".wasm.br")) reply.type("application/wasm");
+		else if (file.endsWith(".data.br")) reply.type("application/octet-stream");
+	},
 });
 
 // Scramjet's main file with ROKI's WebSocket fix (see src/scramjet-patch.js); the rest of /scram/ is as installed
