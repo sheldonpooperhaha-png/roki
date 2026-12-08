@@ -138,8 +138,9 @@ fastify.route({
 		}
 
 		const method = req.method;
-		const headers = { accept: "text/plain, */*" };
-		if (req.headers["user-agent"]) headers["user-agent"] = req.headers["user-agent"];
+		// Boomlings' Cloudflare gate expects an empty User-Agent on game API requests.
+		// Forwarding the browser's normal UA makes these requests fail with 403.
+		const headers = { accept: "text/plain, */*", "user-agent": "" };
 		const options = { method, headers, redirect: "manual", signal: AbortSignal.timeout(15_000) };
 		if (method === "POST") {
 			if (typeof req.body !== "string")
