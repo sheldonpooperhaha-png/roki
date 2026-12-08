@@ -93,6 +93,14 @@ const fastify = Fastify({
 	},
 });
 
+// Geometry Dash submits form-encoded requests to RobTop's public game API.
+// Parse those bodies so they can be relayed through ROKI instead of third-party CORS proxies.
+fastify.addContentTypeParser(
+	"application/x-www-form-urlencoded",
+	{ parseAs: "string", bodyLimit: 128 * 1024 },
+	(_req, body, done) => done(null, body),
+);
+
 // Lock every page except the login and sign-up pages and the public library files: everything else needs
 // a logged-in account
 fastify.addHook("onRequest", async (req, reply) => {
@@ -107,6 +115,111 @@ fastify.addHook("onRequest", async (req, reply) => {
 		return reply.redirect("/login");
 	}
 	return reply.code(401).type("text/plain").send("ROKI is private. Open your invite link to get in.");
+});
+
+// Narrow same-origin relay for Geometry Dash's API. Never accept arbitrary hosts or paths.
+fastify.route({
+	method: ["GET", "POST"],
+	url: "/gd-api",
+	bodyLimit: 128 * 1024,
+	async handler(req, reply) {
+		let target;
+		try {
+			target = new URL(String(req.query?.url || ""));
+		} catch {
+			return reply.code(400).type("text/plain").send("Invalid Geometry Dash API URL");
+		}
+		if (
+			!new Set(["www.boomlings.com", "boomlings.com"]).has(target.hostname.toLowerCase()) ||
+			!(["http:", "https:"].includes(target.protocol)) ||
+			target.username || target.password || target.port || !/^\/database\/[a-z0-9_]+\.php$/i.test(target.pathname)
+		) {
+			return reply.code(400).type("text/plain").send("Only Geometry Dash database API URLs are allowed");
+		}
+
+		const method = req.method;
+		const headers = { accept: "text/plain, */*" };
+		if (req.headers["user-agent"]) headers["user-agent"] = req.headers["user-agent"];
+		const options = { method, headers, redirect: "manual", signal: AbortSignal.timeout(15_000) };
+		if (method === "POST") {
+			if (typeof req.body !== "string")
+				return reply.code(415).type("text/plain").send("Expected a form-encoded Geometry Dash API request");
+			headers["content-type"] = req.headers["content-type"] || "application/x-www-form-urlencoded";
+			options.body = req.body;
+		}
+
+		try {
+			const upstream = await fetch(target.href, options);
+			const chunks = [];
+			let size = 0;
+			for await (const chunk of upstream.body || []) {
+				size += chunk.length;
+				if (size > 16 * 1024 * 1024)
+					return reply.code(502).type("text/plain").send("Geometry Dash API response exceeded the size limit");
+				chunks.push(chunk);
+			}
+			return reply
+				.code(upstream.status)
+				.type("text/plain; charset=utf-8")
+				.header("Cache-Control", "no-store")
+				.send(Buffer.concat(chunks));
+		} catch (error) {
+			return reply.code(502).type("text/plain").send("Geometry Dash API is unavailable: " + error.message);
+		}
+	},
+});
+
+// Infinite Craft's pair lookup is dynamic, so serve the browser request through ROKI's origin.
+// The upstream host and path are fixed; callers can only supply the two crafting terms.
+const infiniteCraftBuckets = new Map();
+fastify.get("/infinite-craft-api/pair", async (req, reply) => {
+	const first = req.query?.first;
+	const second = req.query?.second;
+	if (
+		typeof first !== "string" ||
+		typeof second !== "string" ||
+		!first.trim() ||
+		!second.trim() ||
+		first.length > 200 ||
+		second.length > 200
+	) {
+		return reply.code(400).type("text/plain").send("Provide two crafting terms (up to 200 characters each).");
+	}
+
+	const now = Date.now();
+	const bucketKey = req.user?.name || req.ip;
+	const bucket = infiniteCraftBuckets.get(bucketKey);
+	if (bucket && now - bucket.startedAt < 60_000 && bucket.count >= 240) {
+		return reply.code(429).type("text/plain").send("Crafting is temporarily rate limited. Try again in a minute.");
+	}
+	if (!bucket || now - bucket.startedAt >= 60_000) infiniteCraftBuckets.set(bucketKey, { startedAt: now, count: 1 });
+	else bucket.count++;
+
+	const target = new URL("https://neal.fun/api/infinite-craft/pair");
+	target.searchParams.set("first", first);
+	target.searchParams.set("second", second);
+	try {
+		const upstream = await fetch(target, {
+			headers: { accept: "application/json, text/plain, */*" },
+			signal: AbortSignal.timeout(12_000),
+		});
+		const body = await upstream.text();
+		if (Buffer.byteLength(body) > 64 * 1024)
+			return reply.code(502).type("text/plain").send("Infinite Craft API response exceeded the size limit.");
+		let data;
+		try {
+			data = JSON.parse(body);
+		} catch {
+			return reply.code(502).type("text/plain").send("Infinite Craft API returned an invalid response.");
+		}
+		return reply
+			.code(upstream.status)
+			.type("application/json; charset=utf-8")
+			.header("Cache-Control", "no-store")
+			.send(data);
+	} catch {
+		return reply.code(502).type("text/plain").send("Infinite Craft API is unavailable.");
+	}
 });
 
 fastify.register(fastifyStatic, {
